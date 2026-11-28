@@ -150,6 +150,20 @@ fn test_a_silent_hook_whose_matcher_is_not_a_valid_pattern_refuses_nothing_where
     let (entries, misses) = examine_hooks(&[h], &[prompt], None, None, &[]).unwrap();
     assert_eq!(class_of(&entries, "PostToolUse:0:0"), "silent");
     assert!(misses.is_empty());
+    // A stop subject standing at the hook its own event
+    // carries no tool, the counting walk stands the
+    // subject matched with no reading taken, and the
+    // examination builds whole with the hook standing
+    // silent and no miss, its matched standing standing
+    // asserted at one in its evidence.
+    let h = hook("Stop", BAD, "guard.sh");
+    let mut stop = record("stop", 1);
+    stop.commands = vec!["other.sh".to_string()];
+    let (entries, misses) = examine_hooks(&[h], &[stop], None, None, &[]).unwrap();
+    assert_eq!(class_of(&entries, "Stop:0:0"), "silent");
+    assert!(misses.is_empty());
+    let evidence = entries[0].get("evidence").expect("the evidence stands");
+    assert_eq!(evidence.get("matched"), Some(&JsonValue::Int(1)));
 }
 
 #[test]
