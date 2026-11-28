@@ -13,7 +13,7 @@
 //! Every pin stands as a fence on the landed
 //! code, this slice moving no production code.
 
-use hookdoctor::examine::{build_report, validate_report};
+use hookdoctor::examine::{build_evidence, build_report, validate_evidence, validate_report};
 use hookdoctor::ingest::{parse_config, parse_session_text, HookConfig, TraceRecord};
 use hookdoctor::jsonvalue::JsonValue;
 use hookdoctor::report::render_markdown;
@@ -331,6 +331,53 @@ fn test_a_supplied_report_carrying_a_repeated_entry_once_refuses_the_report_vali
     );
     let error = refused.expect_err("the once carried list refuses the validation");
     assert_eq!(error.message(), "the report disagrees with the examination");
+    // The evidence cell. The evidence document carries
+    // no part of the list and no verdict of it moves
+    // at any repetition, the evidence of a repeated
+    // naming trace standing identical whole to the
+    // evidence of its single naming twin at the
+    // evidence door, with both documents validating.
+    let configured = hooks(&["guard.sh"]);
+    let repeated = read(&[stop_line(
+        "2026-01-01T00:00:05Z",
+        &[
+            info("guard.sh"),
+            info("rogue.sh"),
+            info("guard.sh"),
+            info("rogue.sh"),
+        ],
+        true,
+        false,
+        None,
+    )]);
+    let single = read(&[stop_line(
+        "2026-01-01T00:00:05Z",
+        &[info("guard.sh"), info("rogue.sh")],
+        true,
+        false,
+        None,
+    )]);
+    assert_ne!(report(&configured, &repeated), report(&configured, &single));
+    let evidence_repeated =
+        build_evidence(&configured, &repeated, None, None).expect("the evidence builds");
+    let evidence_single =
+        build_evidence(&configured, &single, None, None).expect("the evidence builds");
+    assert_eq!(
+        evidence_repeated, evidence_single,
+        "the evidence document stands identical between the repeated and the single naming"
+    );
+    let whole_repeated = validate_evidence(&evidence_repeated, &configured, &repeated, None, None);
+    assert_eq!(
+        whole_repeated,
+        Ok(true),
+        "the evidence of the repeated trace validates"
+    );
+    let whole_single = validate_evidence(&evidence_single, &configured, &single, None, None);
+    assert_eq!(
+        whole_single,
+        Ok(true),
+        "the evidence of the single trace validates"
+    );
 }
 
 #[test]
