@@ -9,7 +9,9 @@
 //! refusals between one file and the next, and
 //! the pins below state that order whole, the
 //! earliest defective file naming the one refusal
-//! of the call and each file standing taken
+//! of the call at the session reading, the
+//! configuration reading standing ahead of that
+//! reading whole, and each file standing taken
 //! through its three seats whole before the next
 //! file stands touched. Every pin stands as a
 //! fence on the landed code, this slice moving
@@ -121,6 +123,18 @@ fn assert_refusal(dir: &Path, answer: &Answer, wording: &str) {
     assert!(!file_stands(dir, "report.md"));
 }
 
+/// The refusal standing of one check mode cell
+/// asserted whole, the exit code and the exact
+/// refusal line on the error stream and empty
+/// output on the other, with the staged document
+/// the mode reads standing unmoved in its place.
+fn assert_check_refusal(dir: &Path, answer: &Answer, wording: &str, document: &str) {
+    assert_eq!(answer.code, Some(2));
+    assert!(answer.stdout.is_empty());
+    assert_eq!(answer.stderr, wording.as_bytes());
+    assert!(file_stands(dir, document));
+}
+
 #[test]
 fn test_two_duplicate_key_files_refuse_for_the_key_of_the_file_standing_first() {
     // The alpha first cell. Two session files each
@@ -174,6 +188,113 @@ fn test_two_duplicate_key_files_refuse_for_the_key_of_the_file_standing_first() 
         ],
     );
     assert_refusal(&dir, &answer, W_DUP_BETA);
+    // The label mismatch cell. The same two files
+    // standing under a session label count that
+    // matches neither of them refuse for the key of
+    // the file standing first still, the session
+    // refusal firing ahead of the label resolution
+    // that stands behind the reading, no label
+    // wording standing in the refusal.
+    let (_guard, dir) = fresh_cell("p1-label-mismatch");
+    write_bytes(&dir, "settings.json", SETTINGS);
+    write_bytes(&dir, "s1.jsonl", DUP_ALPHA);
+    write_bytes(&dir, "s2.jsonl", DUP_BETA);
+    let answer = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--session",
+            "s2.jsonl",
+            "--session-label",
+            "only-one-label",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_refusal(&dir, &answer, W_DUP_ALPHA);
+    // The check report alpha first cell. An output
+    // document staged by a clean call standing in
+    // the cell, the two defective files standing at
+    // the check report mode refuse for the key of
+    // the file standing first in the handing, the
+    // standings of the building mode standing at
+    // the check modes alike as FP-5 states.
+    let (_guard, dir) = fresh_cell("p1-check-alpha-first");
+    write_bytes(&dir, "settings.json", SETTINGS);
+    write_bytes(&dir, "s1.jsonl", CLEAN);
+    let staged = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    assert!(file_stands(&dir, "out.json"));
+    write_bytes(&dir, "s1.jsonl", DUP_ALPHA);
+    write_bytes(&dir, "s2.jsonl", DUP_BETA);
+    let answer = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--session",
+            "s2.jsonl",
+            "--check-report",
+            "out.json",
+        ],
+    );
+    assert_check_refusal(&dir, &answer, W_DUP_ALPHA, "out.json");
+    // The check report beta first cell. The handing
+    // flipped at the check report mode, the refusal
+    // flips with it and names beta.
+    let (_guard, dir) = fresh_cell("p1-check-beta-first");
+    write_bytes(&dir, "settings.json", SETTINGS);
+    write_bytes(&dir, "s1.jsonl", CLEAN);
+    let staged = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    assert!(file_stands(&dir, "out.json"));
+    write_bytes(&dir, "s1.jsonl", DUP_BETA);
+    write_bytes(&dir, "s2.jsonl", DUP_ALPHA);
+    let answer = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--session",
+            "s2.jsonl",
+            "--check-report",
+            "out.json",
+        ],
+    );
+    assert_check_refusal(&dir, &answer, W_DUP_BETA, "out.json");
 }
 
 #[test]
@@ -227,6 +348,89 @@ fn test_a_file_that_does_not_read_and_a_file_that_does_not_stand_refuse_in_handi
         ],
     );
     assert_refusal(&dir, &answer, W_MISSING);
+    // The check evidence invalid first cell. An
+    // evidence document staged by a clean call
+    // standing in the cell, a file carrying a line
+    // that does not read standing ahead of a file
+    // that does not stand refuses under the invalid
+    // wording at the check evidence mode, the
+    // standings of the building mode standing at
+    // the check modes alike as FP-5 states.
+    let (_guard, dir) = fresh_cell("p2-check-invalid-first");
+    write_bytes(&dir, "settings.json", SETTINGS);
+    write_bytes(&dir, "s1.jsonl", CLEAN);
+    let staged = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    assert!(file_stands(&dir, "ev.json"));
+    write_bytes(&dir, "s1.jsonl", INVALID);
+    let answer = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--session",
+            "s2.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_check_refusal(&dir, &answer, W_INVALID, "ev.json");
+    // The check evidence missing first cell. The
+    // handing flipped at the check evidence mode,
+    // the file that does not stand refuses under
+    // the could not be read wording ahead of the
+    // file carrying the line that does not read.
+    let (_guard, dir) = fresh_cell("p2-check-missing-first");
+    write_bytes(&dir, "settings.json", SETTINGS);
+    write_bytes(&dir, "stage.jsonl", CLEAN);
+    let staged = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "stage.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    assert!(file_stands(&dir, "ev.json"));
+    write_bytes(&dir, "s2.jsonl", INVALID);
+    let answer = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--session",
+            "s2.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_check_refusal(&dir, &answer, W_MISSING, "ev.json");
 }
 
 #[test]
@@ -283,6 +487,86 @@ fn test_a_parse_refusal_of_an_earlier_file_fires_ahead_of_a_decode_refusal_of_a_
         ],
     );
     assert_refusal(&dir, &answer, W_UTF8);
+    // The check markdown decode first cell. A
+    // report document staged by a clean call
+    // standing in the cell, a file whose bytes do
+    // not decode standing ahead of a duplicate key
+    // file refuses under the not UTF-8 wording at
+    // the check markdown mode, the standings of
+    // the building mode standing at the check
+    // modes alike as FP-5 states.
+    let (_guard, dir) = fresh_cell("p3-check-decode-first");
+    write_bytes(&dir, "settings.json", SETTINGS);
+    write_bytes(&dir, "s1.jsonl", CLEAN);
+    let staged = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    assert!(file_stands(&dir, "report.md"));
+    write_raw(&dir, "s1.jsonl", NOT_UTF8);
+    write_bytes(&dir, "s2.jsonl", DUP_ALPHA);
+    let answer = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--session",
+            "s2.jsonl",
+            "--check-markdown",
+            "report.md",
+        ],
+    );
+    assert_check_refusal(&dir, &answer, W_UTF8, "report.md");
+    // The check markdown duplicate first cell. The
+    // handing flipped at the check markdown mode,
+    // the duplicate key file refuses for its key
+    // ahead of the file whose bytes do not decode.
+    let (_guard, dir) = fresh_cell("p3-check-duplicate-first");
+    write_bytes(&dir, "settings.json", SETTINGS);
+    write_bytes(&dir, "s1.jsonl", CLEAN);
+    let staged = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    assert!(file_stands(&dir, "report.md"));
+    write_bytes(&dir, "s1.jsonl", DUP_ALPHA);
+    write_raw(&dir, "s2.jsonl", NOT_UTF8);
+    let answer = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "s1.jsonl",
+            "--session",
+            "s2.jsonl",
+            "--check-markdown",
+            "report.md",
+        ],
+    );
+    assert_check_refusal(&dir, &answer, W_DUP_ALPHA, "report.md");
 }
 
 #[test]
