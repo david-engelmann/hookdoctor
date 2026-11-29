@@ -12,7 +12,11 @@
 //! output at exit code 0, the answer standing
 //! alone with no reading taken and no file
 //! written, and the sentence standing at no
-//! other seat of the door. Every pin stands as
+//! other seat of the door its own printing, a
+//! configured command spelling it standing
+//! echoed in the documents a run writes as
+//! data of the examination and no part of the
+//! door its answers. Every pin stands as
 //! a fence on the landed code, this slice
 //! moving no production code.
 
@@ -148,11 +152,19 @@ fn test_the_help_answers_standing_alone_with_no_other_word_and_no_file_read_and_
 {
     // The short cell and the long cell, each standing
     // alone in an empty directory with no other word
-    // on the command line. The answer stands whole
-    // and the directory stands as it stood, no file
-    // created at any seat, the answer taking no
+    // on the command line, and the unreadable cell, a
+    // help standing beside a configuration flag naming
+    // a file that does not stand, where a door that
+    // read its configuration before it answered would
+    // refuse instead of answering. The answer stands
+    // whole and the directory stands as it stood, no
+    // file created at any seat, the answer taking no
     // reading of the door and writing no file.
-    for (cell, args) in [("p2-short", vec!["-h"]), ("p2-long", vec!["--help"])] {
+    for (cell, args) in [
+        ("p2-short", vec!["-h"]),
+        ("p2-long", vec!["--help"]),
+        ("p2-unreadable", vec!["--config", "missing.json", "--help"]),
+    ] {
         let (_guard, dir) = fresh_cell(cell);
         let answer = run_at(&dir, &args);
         assert_eq!(answer.code, Some(0), "{cell}");
