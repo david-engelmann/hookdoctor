@@ -403,6 +403,89 @@ fn test_a_write_path_naming_an_input_file_stands_over_the_reading_taken_whole() 
     assert!(answer.stderr.is_empty());
     assert_eq!(read_bytes(&dir, "second.jsonl"), control_report_two);
     assert_eq!(read_bytes(&dir, "report.md"), control_markdown_two);
+    // The report and configuration cell. The report
+    // path naming the configuration file leaves that
+    // file standing as the markdown whole, byte for
+    // byte as the twin call at separate paths leaves
+    // its report, and the output standing whole, the
+    // configuration standing read whole at its seat
+    // before the markdown reached its path.
+    let (_guard, dir) = fresh_cell("p3-report-config");
+    place_fixtures(&dir);
+    let answer = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "session.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "settings.json",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    assert!(answer.stdout.is_empty());
+    assert!(answer.stderr.is_empty());
+    assert_eq!(read_bytes(&dir, "settings.json"), control_markdown);
+    assert_eq!(read_bytes(&dir, "out.json"), control_report);
+    // The evidence twin. A call at separate paths
+    // carrying an evidence flag leaves its three
+    // documents standing as the controls for the
+    // evidence cell below.
+    let (_twin_guard, twin) = fresh_cell("p3-twin-c");
+    place_fixtures(&twin);
+    let twin_answer = run_at(
+        &twin,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "session.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(twin_answer.code, Some(0));
+    let control_report_full = read_bytes(&twin, "out.json");
+    let control_markdown_full = read_bytes(&twin, "report.md");
+    let control_evidence_full = read_bytes(&twin, "ev.json");
+    // The evidence and session cell. The evidence
+    // path naming a session file leaves that file
+    // standing as the evidence document whole, byte
+    // for byte as the twin call at separate paths
+    // leaves its evidence, and the output and the
+    // report standing whole at their own paths, the
+    // session standing read whole at its seat before
+    // the evidence reached its path.
+    let (_guard, dir) = fresh_cell("p3-evidence-session");
+    place_fixtures(&dir);
+    let answer = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "session.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "session.jsonl",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    assert!(answer.stdout.is_empty());
+    assert!(answer.stderr.is_empty());
+    assert_eq!(read_bytes(&dir, "session.jsonl"), control_evidence_full);
+    assert_eq!(read_bytes(&dir, "out.json"), control_report_full);
+    assert_eq!(read_bytes(&dir, "report.md"), control_markdown_full);
 }
 
 #[test]
@@ -455,6 +538,62 @@ fn test_no_refusal_stands_on_two_seats_naming_one_path() {
     assert_eq!(answer.code, Some(0));
     assert!(answer.stdout.is_empty());
     assert!(answer.stderr.is_empty());
+    // The evidence twin. A call at separate paths
+    // carrying an evidence flag leaves its three
+    // documents standing as the controls for the
+    // read back cell below.
+    let (_twin_guard, twin) = fresh_cell("p4-twin");
+    place_fixtures(&twin);
+    let twin_answer = run_at(
+        &twin,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "session.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(twin_answer.code, Some(0));
+    let control_report = read_bytes(&twin, "out.json");
+    let control_markdown = read_bytes(&twin, "report.md");
+    let control_evidence = read_bytes(&twin, "ev.json");
+    // The read back cell. A full call whose evidence
+    // names its configuration file stands at exit
+    // code 0 in silence on both streams, and the
+    // configuration file stands read back as the
+    // evidence document whole, byte for byte as the
+    // twin call at separate paths leaves its
+    // evidence, the output and the report standing
+    // whole at their own paths.
+    let (_guard, dir) = fresh_cell("p4-evidence-config-standing");
+    place_fixtures(&dir);
+    let answer = run_at(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "session.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "settings.json",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    assert!(answer.stdout.is_empty());
+    assert!(answer.stderr.is_empty());
+    assert_eq!(read_bytes(&dir, "settings.json"), control_evidence);
+    assert_eq!(read_bytes(&dir, "out.json"), control_report);
+    assert_eq!(read_bytes(&dir, "report.md"), control_markdown);
 }
 
 #[test]
