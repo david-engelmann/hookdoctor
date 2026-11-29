@@ -5,9 +5,11 @@
 //! files the door pin writes itself. IN-12
 //! states the commands of a stop record and
 //! RN-2 states the summary count field standing
-//! unread at the taking alone, and no sentence
-//! states the error list of the summary at any
-//! seat, and the pins below state the standings
+//! unread at the taking as at every seat, and no
+//! sentence states the error list of the summary
+//! at any seat or parts the count field its
+//! standing seat by seat, and the pins below
+//! state the standings
 //! of the two envelope fields whole, the error
 //! list standing unread at every seat whatever
 //! it carries and however it stands and the
@@ -401,6 +403,9 @@ fn test_a_report_built_over_a_populated_envelope_validates_whole_and_carries_no_
         !evidence_document.contains("hookCount"),
         "{evidence_document}"
     );
+    let markdown = render_markdown(&built);
+    assert!(!markdown.contains("hookErrors"), "{markdown}");
+    assert!(!markdown.contains("hookCount"), "{markdown}");
     assert_eq!(document, render_json(&twin_built));
     assert_eq!(evidence_document, render_json(&twin_evidence));
 }
