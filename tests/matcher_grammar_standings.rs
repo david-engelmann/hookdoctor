@@ -437,3 +437,130 @@ fn test_the_engine_stands_behind_its_four_doors_with_the_one_refusal_and_the_rep
     assert!(pattern_compiles("(a{1000}){1000}"));
     assert!(bad("(a{10000}){10000}"));
 }
+
+#[test]
+fn test_a_range_forms_over_the_characters_its_escaped_ends_name_at_both_ends_and_at_each_end_alone()
+{
+    // The hex form at the high end alone forms the range
+    // over the characters the ends name.
+    assert!(m("[a-\\x63]", "b"));
+    // The hex form at both ends forms the range, matching
+    // inside it and not matching past it.
+    assert!(m("[\\x41-\\x43]", "B"));
+    assert!(!m("[\\x41-\\x43]", "D"));
+    // The hex form at the low end alone forms the range.
+    assert!(m("[\\x61-c]", "b"));
+    // The unicode form at both ends and the octal form at
+    // both ends each form the range.
+    assert!(m("[\\u0041-\\u0043]", "C"));
+    assert!(m("[\\101-\\103]", "B"));
+    // The named control form reads over its span, taking
+    // the vertical tab inside it and not the shift out
+    // standing past its high end.
+    assert!(m("[\\n-\\r]", "\u{b}"));
+    assert!(!m("[\\n-\\r]", "\u{e}"));
+    // The backspace escape inside a class forms the low
+    // end of its range, the tab standing inside the span
+    // from the backspace to the vertical tab.
+    assert!(m("[\\b-\\x0b]", "\u{9}"));
+    // An escaped dash forms the low end of its range,
+    // matching inside it and not matching past it.
+    assert!(m("[\\--0]", "."));
+    assert!(!m("[\\--0]", "1"));
+    // An escaped closing bracket forms the low end of
+    // its range.
+    assert!(m("[\\]-\\x5f]", "^"));
+    // The eight digit unicode form at both ends forms
+    // the range over the characters the ends name.
+    assert!(m("[\\U00000041-\\U00000043]", "B"));
+    // The bell escape forms the low end of its range
+    // against the backspace escape at the high end,
+    // standing at the bell character itself and taking
+    // the backspace as the high character itself.
+    assert!(m("[\\a-\\b]", "\u{7}"));
+    assert!(m("[\\a-\\b]", "\u{8}"));
+    // The tab escape forms the low end of its range,
+    // standing at the tab character itself and taking
+    // the vertical tab inside it and refusing the
+    // backspace standing below it.
+    assert!(m("[\\t-\\r]", "\u{9}"));
+    assert!(m("[\\t-\\r]", "\u{b}"));
+    assert!(!m("[\\t-\\r]", "\u{8}"));
+    // The form feed escape forms the low end of its
+    // range, taking the carriage return inside it and
+    // refusing the vertical tab standing below it.
+    assert!(m("[\\f-\\x0e]", "\u{d}"));
+    assert!(!m("[\\f-\\x0e]", "\u{b}"));
+    // The vertical tab escape forms the low end of
+    // its range, standing at the vertical tab itself
+    // and taking the form feed inside it and refusing
+    // the tab standing below it.
+    assert!(m("[\\v-\\r]", "\u{b}"));
+    assert!(m("[\\v-\r]", "\u{c}"));
+    assert!(!m("[\\v-\r]", "\u{9}"));
+}
+
+#[test]
+fn test_a_range_whose_ends_stand_reversed_in_the_characters_they_name_refuses_at_the_mixed_spellings(
+) {
+    // The hex form at both ends standing reversed in the
+    // characters it names refuses.
+    assert!(bad("[\\x43-\\x41]"));
+    // A plain low end against a hex high end standing
+    // below it refuses, the comparison standing on the
+    // decoded characters and never on the spellings.
+    assert!(bad("[c-\\x61]"));
+    // A hex low end against a plain high end standing
+    // below it refuses at the same comparison.
+    assert!(bad("[\\x63-a]"));
+    // An escaped dash standing as a high end below its
+    // plain low end refuses.
+    assert!(bad("[a-\\-]"));
+}
+
+#[test]
+fn test_a_range_with_a_category_escape_standing_at_either_end_refuses_at_the_six_escapes_and_at_a_mixed_end(
+) {
+    // The six category escapes refuse at the low end,
+    // the digit escape standing as the control the class
+    // refusal pin above already fences at this seat.
+    assert!(bad("[\\d-z]"));
+    assert!(bad("[\\D-z]"));
+    assert!(bad("[\\w-z]"));
+    assert!(bad("[\\W-z]"));
+    assert!(bad("[\\s-z]"));
+    assert!(bad("[\\S-z]"));
+    // The six category escapes refuse at the high end
+    // alike, the digit escape standing as the control at
+    // this seat as well.
+    assert!(bad("[a-\\d]"));
+    assert!(bad("[a-\\D]"));
+    assert!(bad("[a-\\w]"));
+    assert!(bad("[a-\\W]"));
+    assert!(bad("[a-\\s]"));
+    assert!(bad("[a-\\S]"));
+    // A character escape at one end does not cure a
+    // category escape at the other.
+    assert!(bad("[\\x41-\\d]"));
+}
+
+#[test]
+fn test_an_escaped_end_range_reads_under_the_negation_and_under_a_repetition_and_the_dash_ahead_of_the_bracket_reads_as_a_literal_dash_beside_an_escaped_end(
+) {
+    // The negation of a class over an escaped end range
+    // turns the reading as over a plain range, matching
+    // outside it and not matching inside it.
+    assert!(m("[^\\x41-\\x43]", "D"));
+    assert!(!m("[^\\x41-\\x43]", "B"));
+    // A repetition standing after such a class binds to
+    // the class whole and matches a run of its
+    // characters.
+    assert!(m("[\\x41-\\x43]+", "ABC"));
+    // A dash standing ahead of the closing bracket
+    // beside an escaped low end reads as a literal dash
+    // and forms no range, matching the dash and not
+    // matching the character past the range the dash
+    // would have named.
+    assert!(m("[\\x41-]", "-"));
+    assert!(!m("[\\x41-]", "B"));
+}
