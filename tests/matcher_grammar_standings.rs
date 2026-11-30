@@ -629,6 +629,15 @@ fn test_the_bare_comma_form_refuses_where_no_atom_precedes_it_and_where_a_repeti
     assert!(bad("{,}"));
     assert!(bad("a|{,}"));
     assert!(bad("({,})"));
+    // Behind an assertion the form refuses alike, no
+    // atom preceding it there either, at the anchor
+    // characters and at the assertion escapes alike.
+    assert!(bad("^{,}"));
+    assert!(bad("${,}"));
+    assert!(bad("\\b{,}"));
+    assert!(bad("\\B{,}"));
+    assert!(bad("\\A{,}"));
+    assert!(bad("\\Z{,}"));
     // A second repetition standing behind it refuses,
     // a counted form and a plus and the form itself
     // standing behind a star alike.
