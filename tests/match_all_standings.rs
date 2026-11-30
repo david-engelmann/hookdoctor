@@ -67,6 +67,13 @@ fn match_all_outcome(id: &str, line: i64) -> TraceRecord {
     built
 }
 
+fn match_all_run(event: &str, command: &str, line: i64) -> TraceRecord {
+    let mut built = match_all_record("hook_run", line);
+    built.hook_event = Some(event.to_string());
+    built.command = Some(command.to_string());
+    built
+}
+
 fn match_all_document(event: &str, matcher: &str, command: &str) -> JsonValue {
     JsonValue::object(vec![(
         "hooks",
@@ -284,4 +291,48 @@ fn test_a_silent_match_all_hook_takes_the_paired_event_reason_and_a_paired_call_
         "firing-without-effect"
     );
     assert!(misses.is_empty());
+    // The star matcher hook at PreToolUse over a
+    // run record carrying the subagent event stands
+    // silent with exactly one subagent prefix near
+    // miss, that arm carrying no matcher condition
+    // as MA-4 states.
+    let h = match_all_hook("PreToolUse", Some("*"), "audit-all.sh", 0);
+    let (entries, misses) = examine_hooks(
+        &[h],
+        &[match_all_run("SubagentPreToolUse", "audit-all.sh", 1)],
+        None,
+        None,
+        &[],
+    )
+    .unwrap();
+    assert_eq!(match_all_class_of(&entries, "PreToolUse:0:0"), "silent");
+    assert_eq!(misses.len(), 1);
+    assert_eq!(
+        misses[0].get("reason").and_then(JsonValue::as_text),
+        Some("subagent-prefix")
+    );
+    assert_eq!(
+        misses[0].get("event").and_then(JsonValue::as_text),
+        Some("SubagentPreToolUse")
+    );
+    assert_eq!(misses[0].get("tool"), Some(&JsonValue::Null));
+    // The empty matcher hook at PostToolUse over a
+    // run record carrying the subagent event stands
+    // silent with exactly one subagent prefix near
+    // miss the same way.
+    let h = match_all_hook("PostToolUse", Some(""), "audit-all.sh", 0);
+    let (entries, misses) = examine_hooks(
+        &[h],
+        &[match_all_run("SubagentPostToolUse", "audit-all.sh", 1)],
+        None,
+        None,
+        &[],
+    )
+    .unwrap();
+    assert_eq!(match_all_class_of(&entries, "PostToolUse:0:0"), "silent");
+    assert_eq!(misses.len(), 1);
+    assert_eq!(
+        misses[0].get("reason").and_then(JsonValue::as_text),
+        Some("subagent-prefix")
+    );
 }
