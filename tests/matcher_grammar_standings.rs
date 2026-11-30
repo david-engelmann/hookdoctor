@@ -470,6 +470,34 @@ fn test_a_range_forms_over_the_characters_its_escaped_ends_name_at_both_ends_and
     // An escaped closing bracket forms the low end of
     // its range.
     assert!(m("[\\]-\\x5f]", "^"));
+    // The eight digit unicode form at both ends forms
+    // the range over the characters the ends name.
+    assert!(m("[\\U00000041-\\U00000043]", "B"));
+    // The bell escape forms the low end of its range
+    // against the backspace escape at the high end,
+    // standing at the bell character itself and taking
+    // the backspace as the high character itself.
+    assert!(m("[\\a-\\b]", "\u{7}"));
+    assert!(m("[\\a-\\b]", "\u{8}"));
+    // The tab escape forms the low end of its range,
+    // standing at the tab character itself and taking
+    // the vertical tab inside it and refusing the
+    // backspace standing below it.
+    assert!(m("[\\t-\\r]", "\u{9}"));
+    assert!(m("[\\t-\\r]", "\u{b}"));
+    assert!(!m("[\\t-\\r]", "\u{8}"));
+    // The form feed escape forms the low end of its
+    // range, taking the carriage return inside it and
+    // refusing the vertical tab standing below it.
+    assert!(m("[\\f-\\x0e]", "\u{d}"));
+    assert!(!m("[\\f-\\x0e]", "\u{b}"));
+    // The vertical tab escape forms the low end of
+    // its range, standing at the vertical tab itself
+    // and taking the form feed inside it and refusing
+    // the tab standing below it.
+    assert!(m("[\\v-\\r]", "\u{b}"));
+    assert!(m("[\\v-\r]", "\u{c}"));
+    assert!(!m("[\\v-\r]", "\u{9}"));
 }
 
 #[test]
