@@ -564,3 +564,99 @@ fn test_an_escaped_end_range_reads_under_the_negation_and_under_a_repetition_and
     assert!(m("[\\x41-]", "-"));
     assert!(!m("[\\x41-]", "B"));
 }
+
+#[test]
+fn test_the_bare_comma_counted_form_reads_as_no_bound_at_either_side() {
+    // The form matches the empty text and one and three
+    // of its atom, a low bound of zero standing with no
+    // high bound over it.
+    assert!(m("a{,}", ""));
+    assert!(m("a{,}", "a"));
+    assert!(m("a{,}", "aaa"));
+    // It does not match a foreign character and does
+    // not match a run carrying one.
+    assert!(!m("a{,}", "b"));
+    assert!(!m("a{,}", "aab"));
+    // In a concatenation the atom stands free to stand
+    // absent whole, the bare following character
+    // matching and a run standing before it and a run
+    // standing alone not matching.
+    assert!(m("a{,}b", "b"));
+    assert!(m("a{,}b", "aab"));
+    assert!(!m("a{,}b", "aa"));
+    // The stated zero low open form stands at the same
+    // cells beside it as the equivalence control.
+    assert!(m("a{0,}", "") && m("a{0,}", "aaa"));
+}
+
+#[test]
+fn test_the_bare_comma_form_stands_behind_every_atom_and_under_the_lazy_suffix() {
+    // Behind a group the form matches the empty text
+    // and a doubled group and not a part group.
+    assert!(m("(ab){,}", ""));
+    assert!(m("(ab){,}", "abab"));
+    assert!(!m("(ab){,}", "aba"));
+    // Behind a class the form matches a mixed run and
+    // the empty text.
+    assert!(m("[ab]{,}", "abba"));
+    assert!(m("[ab]{,}", ""));
+    // Behind an escape the form matches a digit run
+    // and the empty text and not a run carrying a
+    // letter.
+    assert!(m("\\d{,}", "123"));
+    assert!(m("\\d{,}", ""));
+    assert!(!m("\\d{,}", "12a"));
+    // Behind the dot the form matches a run.
+    assert!(m(".{,}", "xyz"));
+    // The lazy suffix standing behind the form reads
+    // as the plain form, matching the empty text and a
+    // run.
+    assert!(m("a{,}?", ""));
+    assert!(m("a{,}?", "aaa"));
+    // Nested, the form standing inside a group the
+    // form again stands behind matches a run and the
+    // empty text.
+    assert!(m("(a{,}){,}", "aaa"));
+    assert!(m("(a{,}){,}", ""));
+}
+
+#[test]
+fn test_the_bare_comma_form_refuses_where_no_atom_precedes_it_and_where_a_repetition_stands_behind_it(
+) {
+    // Standing where no atom precedes it the form
+    // refuses, at the head of a pattern and behind a
+    // bar and behind a group opener alike.
+    assert!(bad("{,}"));
+    assert!(bad("a|{,}"));
+    assert!(bad("({,})"));
+    // A second repetition standing behind it refuses,
+    // a counted form and a plus and the form itself
+    // standing behind a star alike.
+    assert!(bad("a{,}{2}"));
+    assert!(bad("a{,}+"));
+    assert!(bad("a*{,}"));
+}
+
+#[test]
+fn test_the_bare_comma_form_carries_no_count_text_and_its_braces_stand_as_literal_characters_inside_a_class(
+) {
+    // The neighbouring counted forms refuse past the
+    // cap, the bare form standing with no count text
+    // for a cap to take hold of where they refuse.
+    assert!(bad("a{,10001}"));
+    assert!(bad("a{10001,}"));
+    // A count written with seven digits refuses under
+    // the digit reading of the neighbours.
+    assert!(bad("a{0000001}"));
+    // A count written with six digits at the cap value
+    // compiles and does not match a single atom.
+    assert!(pattern_compiles("a{010000}") && !m("a{010000}", "a"));
+    // Inside a class the braces and the comma of the
+    // form stand as literal characters, matching the
+    // opening brace and the comma and the closing
+    // brace and not a foreign character.
+    assert!(m("[{,}]", "{"));
+    assert!(m("[{,}]", ","));
+    assert!(m("[{,}]", "}"));
+    assert!(!m("[{,}]", "a"));
+}
