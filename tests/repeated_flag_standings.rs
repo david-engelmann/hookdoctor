@@ -314,6 +314,33 @@ fn test_each_write_of_the_door_stands_at_the_last_standing_of_its_flag_alone() {
     assert!(dir.join("o3.json").exists());
     assert!(!dir.join("o1.json").exists());
     assert!(!dir.join("o2.json").exists());
+    // The shared parent cell. Two output
+    // standings under one parent leave the
+    // earlier file absent and the last file
+    // written, the shared parent standing
+    // created by the last write and no parent
+    // standing created on the earlier
+    // standing's account.
+    let (_guard, dir) = repeated_flag_cell("p2-shared-parent");
+    let answer = repeated_flag_run(
+        &dir,
+        &[
+            "--config",
+            "good.json",
+            "--session",
+            "empty.jsonl",
+            "--output",
+            "shared/o1.json",
+            "--output",
+            "shared/o2.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    assert!(dir.join("shared").is_dir());
+    assert!(dir.join("shared/o2.json").exists());
+    assert!(!dir.join("shared/o1.json").exists());
 }
 
 #[test]
@@ -429,6 +456,33 @@ fn test_the_window_bound_and_the_label_the_door_reads_stand_at_the_last_standing
     assert_eq!(answer.code, Some(0));
     let document = repeated_flag_output(&dir, "out.json");
     assert_eq!(repeated_flag_config_source(&document), "second-label");
+    // The empty label cell. A configuration
+    // label standing at a label first and
+    // standing empty last leaves the
+    // configuration source standing as the
+    // file name of the configuration path,
+    // the fallback of the lone shape standing
+    // inherited by the repeated shape.
+    let (_guard, dir) = repeated_flag_cell("p3-label-empty");
+    let answer = repeated_flag_run(
+        &dir,
+        &[
+            "--config",
+            "good.json",
+            "--session",
+            "empty.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--config-label",
+            "first-label",
+            "--config-label=",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_flag_output(&dir, "out.json");
+    assert_eq!(repeated_flag_config_source(&document), "good.json");
 }
 
 #[test]
