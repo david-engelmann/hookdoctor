@@ -341,6 +341,37 @@ fn test_each_write_of_the_door_stands_at_the_last_standing_of_its_flag_alone() {
     assert!(dir.join("shared").is_dir());
     assert!(dir.join("shared/o2.json").exists());
     assert!(!dir.join("shared/o1.json").exists());
+    // The collision cell. An output standing
+    // at a first path and a last path with the
+    // report flag standing at the first path
+    // leaves the first path written as the
+    // report document at the report flag its
+    // last standing and the last path written
+    // as the output document, the earlier
+    // output standing standing never written
+    // on its own account.
+    let (_guard, dir) = repeated_flag_cell("p2-collision");
+    let answer = repeated_flag_run(
+        &dir,
+        &[
+            "--config",
+            "good.json",
+            "--session",
+            "empty.jsonl",
+            "--output",
+            "earlier.md",
+            "--output",
+            "final.json",
+            "--report",
+            "earlier.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_flag_output(&dir, "final.json");
+    assert_eq!(repeated_flag_config_source(&document), "good.json");
+    let text = std::fs::read_to_string(dir.join("earlier.md"))
+        .expect("the report document stands at the first path");
+    assert!(text.starts_with("# hookdoctor examination"));
 }
 
 #[test]
