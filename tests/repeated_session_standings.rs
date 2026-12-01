@@ -1,0 +1,639 @@
+//! The pins of slice 76, the repeated session
+//! file standings, over synthetic settings and
+//! session documents the pins write themselves
+//! at the shipped door. RS-2 states the repeated
+//! reading of one session path standing at more
+//! than one standing of the session flag and
+//! RS-3 states the examination over the repeated
+//! records and RS-4 states the lists over the
+//! repeated readings and RS-5 states the count
+//! over the standings whole. Every pin stands
+//! as a fence on the landed code, this slice
+//! moving no production code.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use hookdoctor::jsonvalue::JsonValue;
+use hookdoctor::reader::read_json_document;
+
+/// The synthetic configuration the pins drive
+/// the binary over, one command hook under the
+/// Read matcher and one under the Write
+/// matcher.
+const REPEATED_SESSION_CONFIG: &str = "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Read\",\"hooks\":[{\"type\":\"command\",\"command\":\"read-cmd\"}]},{\"matcher\":\"Write\",\"hooks\":[{\"type\":\"command\",\"command\":\"write-cmd\"}]}]}}";
+
+/// The synthetic configuration of the near miss
+/// cells, one command hook under a matcher one
+/// letter from the Read tool name, standing
+/// silent over the sessions the cells hand it.
+const REPEATED_SESSION_MISS_CONFIG: &str = "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Reed\",\"hooks\":[{\"type\":\"command\",\"command\":\"lint.sh\"}]}]}}";
+
+/// The matched synthetic session document, one
+/// assistant record calling the Read tool.
+const REPEATED_SESSION_MATCHED_SESSION: &str = "{\"type\":\"assistant\",\"timestamp\":\"2026-01-01T09:00:05Z\",\"sessionId\":\"s1\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"c1\",\"name\":\"Read\",\"input\":{}}]}}\n";
+
+/// The second synthetic session document, one
+/// assistant record calling the Write tool.
+const REPEATED_SESSION_SECOND_SESSION: &str = "{\"type\":\"assistant\",\"timestamp\":\"2026-01-01T09:01:05Z\",\"sessionId\":\"s2\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"c2\",\"name\":\"Write\",\"input\":{}}]}}\n";
+
+/// The silent synthetic session document, one
+/// Read call standing against the near miss
+/// configuration, its outcome standing denied
+/// and a hook record of another name standing
+/// behind it.
+const REPEATED_SESSION_SILENT_SESSION: &str = "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"c1\",\"name\":\"Read\",\"input\":{\"file_path\":\"a.py\"}}]}}\n{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"c1\",\"content\":\"Permission denied\"}]}}\n{\"type\":\"attachment\",\"attachment\":{\"type\":\"hook_success\",\"hookName\":\"Other:event\",\"command\":\"mystery.sh\",\"toolUseID\":\"zz\"}}\n";
+
+/// The rogue synthetic session document, one
+/// Bash call and its outcome and one hook run
+/// record naming no configured hook and no
+/// event.
+const REPEATED_SESSION_ROGUE_SESSION: &str = "{\"type\":\"assistant\",\"timestamp\":\"2026-01-01T00:00:02Z\",\"sessionId\":\"s1\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"id\":\"c1\",\"input\":{\"command\":\"ls\"}}]}}\n{\"type\":\"user\",\"timestamp\":\"2026-01-01T00:00:03Z\",\"sessionId\":\"s1\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"c1\",\"is_error\":false,\"content\":\"ok\"}]}}\n{\"type\":\"attachment\",\"timestamp\":\"2026-01-01T00:00:04Z\",\"sessionId\":\"s1\",\"attachment\":{\"type\":\"hook_success\",\"hookName\":\"rogue-hook.sh\",\"command\":\"rogue-hook.sh\",\"content\":\"\",\"stdout\":\"\",\"exitCode\":0,\"toolUseID\":\"c1\"}}\n";
+
+/// The stop synthetic session document, one
+/// stop summary record naming two commands no
+/// configured Stop hook carries.
+const REPEATED_SESSION_STOP_SESSION: &str = "{\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"timestamp\":\"2026-01-01T09:02:05Z\",\"sessionId\":\"s1\",\"hookInfos\":[{\"command\":\"tally.sh\"},{\"command\":\"audit.sh\"}],\"preventedContinuation\":false,\"hasOutput\":false}\n";
+
+const REPEATED_SESSION_COUNT_WORDING: &str = "session labels do not match the session files";
+
+const REPEATED_SESSION_DISAGREEMENT_WORDING: &str = "the report disagrees with the examination";
+
+/// A scratch directory that removes itself when
+/// it leaves scope, so a panicking assertion
+/// leaves no state behind and concurrent test
+/// processes never share a path.
+struct RepeatedSessionGuard(PathBuf);
+
+impl RepeatedSessionGuard {
+    fn hold(path: &Path) -> RepeatedSessionGuard {
+        RepeatedSessionGuard(path.to_path_buf())
+    }
+}
+
+impl Drop for RepeatedSessionGuard {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A fresh empty cell directory standing under
+/// the scratch root of this process, cleared of
+/// any stale standing a panicked run left
+/// behind, carrying the synthetic configurations
+/// and the synthetic session documents every
+/// cell drives.
+fn repeated_session_cell(name: &str) -> (RepeatedSessionGuard, PathBuf) {
+    let dir = std::env::temp_dir()
+        .join(format!("hookdoctor-rs-standings-{}", std::process::id()))
+        .join(name);
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).expect("a stale cell directory clears");
+    }
+    std::fs::create_dir_all(&dir).expect("a cell directory stands");
+    std::fs::write(dir.join("settings.json"), REPEATED_SESSION_CONFIG)
+        .expect("the synthetic configuration writes");
+    std::fs::write(dir.join("miss-settings.json"), REPEATED_SESSION_MISS_CONFIG)
+        .expect("the near miss configuration writes");
+    std::fs::write(dir.join("matched.jsonl"), REPEATED_SESSION_MATCHED_SESSION)
+        .expect("the matched session writes");
+    std::fs::write(dir.join("second.jsonl"), REPEATED_SESSION_SECOND_SESSION)
+        .expect("the second session writes");
+    std::fs::write(dir.join("silent.jsonl"), REPEATED_SESSION_SILENT_SESSION)
+        .expect("the silent session writes");
+    std::fs::write(dir.join("rogue.jsonl"), REPEATED_SESSION_ROGUE_SESSION)
+        .expect("the rogue session writes");
+    std::fs::write(dir.join("stop.jsonl"), REPEATED_SESSION_STOP_SESSION)
+        .expect("the stop session writes");
+    let guard = RepeatedSessionGuard::hold(&dir);
+    (guard, dir)
+}
+
+/// The standing of one invocation of the shipped
+/// binary over the arguments given, taken in the
+/// directory given.
+struct RepeatedSessionAnswer {
+    code: Option<i32>,
+    stdout: Vec<u8>,
+    stderr: Vec<u8>,
+}
+
+fn repeated_session_run(dir: &Path, args: &[&str]) -> RepeatedSessionAnswer {
+    let run = Command::new(env!("CARGO_BIN_EXE_hookdoctor"))
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .expect("the shipped binary runs");
+    RepeatedSessionAnswer {
+        code: run.status.code(),
+        stdout: run.stdout,
+        stderr: run.stderr,
+    }
+}
+
+/// The parsed output document standing in the
+/// cell directory under the name given.
+fn repeated_session_output(dir: &Path, name: &str) -> JsonValue {
+    let text = std::fs::read_to_string(dir.join(name)).expect("the output document stands");
+    read_json_document(&text, "report").expect("the output document parses")
+}
+
+/// The session sources the output document
+/// carries, in their order.
+fn repeated_session_sources(document: &JsonValue) -> Vec<String> {
+    document
+        .get("session_sources")
+        .and_then(JsonValue::as_list)
+        .expect("the session sources stand as a list")
+        .iter()
+        .map(|item| {
+            item.as_text()
+                .expect("a session source stands as text")
+                .to_string()
+        })
+        .collect()
+}
+
+/// The count standing in the named field of the
+/// evidence of the hook at the place given in
+/// the output document.
+fn repeated_session_hook_count(document: &JsonValue, place: usize, field: &str) -> JsonValue {
+    document
+        .get("hooks")
+        .and_then(JsonValue::as_list)
+        .expect("the hooks stand as a list")
+        .get(place)
+        .expect("the hook stands at its place")
+        .get("evidence")
+        .expect("the hook carries its evidence")
+        .get(field)
+        .expect("the evidence carries the named count")
+        .clone()
+}
+
+/// The entries of the named list member of the
+/// output document, in their order.
+fn repeated_session_entries(document: &JsonValue, member: &str) -> Vec<JsonValue> {
+    document
+        .get(member)
+        .and_then(JsonValue::as_list)
+        .expect("the named member stands as a list")
+        .clone()
+}
+
+#[test]
+fn test_a_session_file_handed_at_two_standings_stands_read_at_each_standing_and_its_subjects_count_at_each_reading(
+) {
+    // The two standings cell. One session file
+    // handed at two standings of the session
+    // flag stands read at each standing, its
+    // subjects standing counted at each reading,
+    // the matched count and the ran count of its
+    // hook standing at two and its file name
+    // standing at both places of the sources.
+    let (_guard, dir) = repeated_session_cell("p1-two-standings");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    assert_eq!(
+        repeated_session_sources(&document),
+        ["matched.jsonl".to_string(), "matched.jsonl".to_string()]
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, 0, "matched"),
+        JsonValue::Int(2)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, 0, "ran"),
+        JsonValue::Int(2)
+    );
+    // The first and third cell. The same path
+    // standing at the first and third standings
+    // with a distinct file between them stands
+    // read at both of its standings, the sources
+    // standing in standings order and the counts
+    // standing over both readings beside the one
+    // reading of the file between.
+    let (_guard, dir) = repeated_session_cell("p1-first-and-third");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "second.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    assert_eq!(
+        repeated_session_sources(&document),
+        [
+            "matched.jsonl".to_string(),
+            "second.jsonl".to_string(),
+            "matched.jsonl".to_string()
+        ]
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, 0, "matched"),
+        JsonValue::Int(2)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, 0, "ran"),
+        JsonValue::Int(2)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, 1, "matched"),
+        JsonValue::Int(1)
+    );
+}
+
+#[test]
+fn test_the_near_misses_of_a_session_file_handed_twice_stand_once_per_reading() {
+    // The equal entries cell. A silent hook its
+    // near miss over a session file handed at
+    // two standings stands once for each reading,
+    // the miss of the second reading standing
+    // beside the miss of the first as two entries
+    // that compare equal whole as documents.
+    let (_guard, dir) = repeated_session_cell("p2-equal-entries");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "miss-settings.json",
+            "--session",
+            "silent.jsonl",
+            "--session",
+            "silent.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let misses = repeated_session_entries(&document, "near_misses");
+    assert_eq!(misses.len(), 2);
+    assert_eq!(misses[0], misses[1]);
+    // The labelled cell. The two standings
+    // carrying labels that part leave the two
+    // misses parting in the source alone, every
+    // other field of the two entries standing
+    // equal between them.
+    let (_guard, dir) = repeated_session_cell("p2-labelled-entries");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "miss-settings.json",
+            "--session",
+            "silent.jsonl",
+            "--session",
+            "silent.jsonl",
+            "--session-label",
+            "first",
+            "--session-label",
+            "second",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let misses = repeated_session_entries(&document, "near_misses");
+    assert_eq!(misses.len(), 2);
+    assert_eq!(misses[0].get("source"), Some(&JsonValue::text("first")));
+    assert_eq!(misses[1].get("source"), Some(&JsonValue::text("second")));
+    for field in [
+        "hook_id",
+        "reason",
+        "event",
+        "tool",
+        "timestamp",
+        "line",
+        "detail",
+    ] {
+        assert_eq!(misses[0].get(field), misses[1].get(field));
+    }
+}
+
+#[test]
+fn test_the_unconfigured_runs_of_a_session_file_handed_twice_stand_once_per_reading_in_record_order(
+) {
+    // The run record cell. An unconfigured run
+    // record of a session file handed at two
+    // standings stands its entry at each reading,
+    // the two entries standing equal whole in
+    // the order of the records.
+    let (_guard, dir) = repeated_session_cell("p3-run-per-reading");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let runs = repeated_session_entries(&document, "unconfigured_runs");
+    assert_eq!(runs.len(), 2);
+    assert_eq!(runs[0], runs[1]);
+    assert_eq!(runs[0].get("kind"), Some(&JsonValue::text("hook_run")));
+    assert_eq!(runs[0].get("name"), Some(&JsonValue::text("rogue-hook.sh")));
+    assert_eq!(runs[0].get("event"), Some(&JsonValue::Null));
+    assert_eq!(runs[0].get("source"), Some(&JsonValue::text("rogue.jsonl")));
+    assert_eq!(runs[0].get("line"), Some(&JsonValue::Int(3)));
+    // The stop record cell. A stop record of a
+    // session file handed at two standings
+    // stands its entries at each reading, one
+    // entry standing for each command it names
+    // at the first reading and at the second in
+    // record order.
+    let (_guard, dir) = repeated_session_cell("p3-stop-per-reading");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "stop.jsonl",
+            "--session",
+            "stop.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let runs = repeated_session_entries(&document, "unconfigured_runs");
+    assert_eq!(runs.len(), 4);
+    let commands: Vec<JsonValue> = runs
+        .iter()
+        .map(|entry| {
+            entry
+                .get("command")
+                .expect("an entry carries its command")
+                .clone()
+        })
+        .collect();
+    assert_eq!(
+        commands,
+        [
+            JsonValue::text("tally.sh"),
+            JsonValue::text("audit.sh"),
+            JsonValue::text("tally.sh"),
+            JsonValue::text("audit.sh")
+        ]
+    );
+    for entry in &runs {
+        assert_eq!(entry.get("kind"), Some(&JsonValue::text("stop")));
+        assert_eq!(entry.get("event"), Some(&JsonValue::text("Stop")));
+        assert_eq!(entry.get("source"), Some(&JsonValue::text("stop.jsonl")));
+        assert_eq!(entry.get("line"), Some(&JsonValue::Int(1)));
+    }
+}
+
+#[test]
+fn test_the_session_label_count_and_the_pairing_stand_over_the_standings_of_a_path_handed_twice() {
+    // The count refusal cell. One label standing
+    // against two standings of the one path
+    // refuses under the standing count wording
+    // exactly as one label standing against two
+    // distinct files refuses, the count standing
+    // counted over the standings whole, and
+    // nothing stands written.
+    let (_guard, dir) = repeated_session_cell("p4-count-refusal");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session-label",
+            "only",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(2));
+    assert!(answer.stdout.is_empty());
+    assert_eq!(
+        answer.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_COUNT_WORDING}\n").into_bytes()
+    );
+    assert!(!dir.join("out.json").exists());
+    assert!(!dir.join("report.md").exists());
+    // The pairing cell. Two labels standing
+    // against the two standings of the one path
+    // pair by place across the readings, the
+    // sources standing as the labels in standings
+    // order.
+    let (_guard, dir) = repeated_session_cell("p4-pairing-by-place");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session-label",
+            "first",
+            "--session-label",
+            "second",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    assert_eq!(
+        repeated_session_sources(&document),
+        ["first".to_string(), "second".to_string()]
+    );
+    // The fallback cell. No labels standing
+    // leaves the file name of the repeated path
+    // standing at both places of the sources.
+    let (_guard, dir) = repeated_session_cell("p4-fallback-name");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    assert_eq!(
+        repeated_session_sources(&document),
+        ["matched.jsonl".to_string(), "matched.jsonl".to_string()]
+    );
+}
+
+#[test]
+fn test_a_session_file_handed_at_three_standings_stands_read_three_times_and_the_check_of_a_report_reads_the_doubled_records_alike(
+) {
+    // The three standings cell. One session file
+    // handed at three standings stands read three
+    // times, its matched count standing at three
+    // and its file name standing at three places
+    // of the sources.
+    let (_guard, dir) = repeated_session_cell("p5-three-standings");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    assert_eq!(
+        repeated_session_sources(&document),
+        [
+            "matched.jsonl".to_string(),
+            "matched.jsonl".to_string(),
+            "matched.jsonl".to_string()
+        ]
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, 0, "matched"),
+        JsonValue::Int(3)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, 0, "ran"),
+        JsonValue::Int(3)
+    );
+    // The check cell. A report document staged
+    // from the doubled call validates in silence
+    // at the repeated call, the check reading the
+    // doubled records alike, while the document
+    // staged from the single call refuses at that
+    // same call under the disagreement wording.
+    let (_guard, dir) = repeated_session_cell("p5-check-doubled");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "staged.json",
+            "--report",
+            "staged.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--check-report",
+            "staged.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    let single = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "single.json",
+            "--report",
+            "single.md",
+        ],
+    );
+    assert_eq!(single.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--check-report",
+            "single.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_DISAGREEMENT_WORDING}\n").into_bytes()
+    );
+}
