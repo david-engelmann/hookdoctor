@@ -1716,6 +1716,53 @@ fn test_an_evidence_document_staged_from_a_session_file_handed_at_three_standing
     assert_eq!(checked.code, Some(0));
     assert!(checked.stdout.is_empty());
     assert!(checked.stderr.is_empty());
+    // The single at tripled cell. An evidence
+    // document staged from a call handing the
+    // file once refuses at the tripled call
+    // under the disagreement wording of the
+    // evidence check, with nothing standing on
+    // its output, the refusal of RT-3 in the
+    // single to tripled direction standing
+    // fenced at this cell.
+    let (_guard, dir) = repeated_session_cell("t2-single-at-tripled");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
 }
 
 #[test]
