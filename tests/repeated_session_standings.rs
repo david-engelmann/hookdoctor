@@ -1003,6 +1003,48 @@ fn test_an_evidence_document_staged_from_a_repeated_session_call_validates_at_th
         format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
             .into_bytes()
     );
+    // The no-subject equality cell. An evidence
+    // document staged from a call handing a
+    // session file that supplies no subject for
+    // any configured hook stands accepted at the
+    // doubled call in silence, the evidence
+    // document of the single call standing equal
+    // to the evidence document of the doubled
+    // call, no field of the document counting
+    // the readings.
+    let (_guard, dir) = repeated_session_cell("r2-no-subject-equality");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "single.json",
+            "--report",
+            "single.md",
+            "--evidence",
+            "ev1.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "ev1.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
 }
 
 #[test]
