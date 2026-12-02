@@ -9,7 +9,13 @@
 //! repeated readings and RS-5 states the count
 //! over the standings whole. Every pin stands
 //! as a fence on the landed code, this slice
-//! moving no production code.
+//! moving no production code. The pins of
+//! slice 77 ride in this file beside them,
+//! RE-2 stating the effects over the repeated
+//! readings and RE-3 and RE-4 stating the
+//! evidence and markdown check seats over the
+//! repeated readings, the standings of RS-3
+//! that stand celled by no pin of slice 76.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -59,6 +65,36 @@ const REPEATED_SESSION_COUNT_WORDING: &str = "session labels do not match the se
 
 const REPEATED_SESSION_DISAGREEMENT_WORDING: &str = "the report disagrees with the examination";
 
+/// The synthetic configuration of the effects
+/// cells of slice 77, one command hook under
+/// the Stop event carrying the tally command.
+const REPEATED_SESSION_STOP_CONFIG: &str =
+    "{\"hooks\":{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"tally.sh\"}]}]}}";
+
+/// The synthetic configuration of the beside
+/// cell of slice 77, the Read hook of the
+/// standing configuration standing beside the
+/// Stop hook of the effects configuration.
+const REPEATED_SESSION_BOTH_CONFIG: &str = "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Read\",\"hooks\":[{\"type\":\"command\",\"command\":\"read-cmd\"}]}],\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"tally.sh\"}]}]}}";
+
+/// The denial synthetic session document, one
+/// stop summary record naming the tally
+/// command with continuation prevented, so its
+/// hook carries the denial effect.
+const REPEATED_SESSION_DENIAL_SESSION: &str = "{\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"timestamp\":\"2026-01-01T09:03:05Z\",\"sessionId\":\"s1\",\"hookInfos\":[{\"command\":\"tally.sh\"}],\"preventedContinuation\":true,\"hasOutput\":false}\n";
+
+/// The second denial synthetic session
+/// document, the same stop summary standing in
+/// a distinct file at its own timestamp and
+/// session.
+const REPEATED_SESSION_DENIAL_SECOND_SESSION: &str = "{\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"timestamp\":\"2026-01-01T09:04:05Z\",\"sessionId\":\"s2\",\"hookInfos\":[{\"command\":\"tally.sh\"}],\"preventedContinuation\":true,\"hasOutput\":false}\n";
+
+const REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING: &str =
+    "the evidence document disagrees with the examination";
+
+const REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING: &str =
+    "the markdown report disagrees with the examination";
+
 /// A scratch directory that removes itself when
 /// it leaves scope, so a panicking assertion
 /// leaves no state behind and concurrent test
@@ -105,6 +141,20 @@ fn repeated_session_cell(name: &str) -> (RepeatedSessionGuard, PathBuf) {
         .expect("the rogue session writes");
     std::fs::write(dir.join("stop.jsonl"), REPEATED_SESSION_STOP_SESSION)
         .expect("the stop session writes");
+    std::fs::write(
+        dir.join("stopfx-settings.json"),
+        REPEATED_SESSION_STOP_CONFIG,
+    )
+    .expect("the stop configuration writes");
+    std::fs::write(dir.join("both-settings.json"), REPEATED_SESSION_BOTH_CONFIG)
+        .expect("the beside configuration writes");
+    std::fs::write(dir.join("stopfx.jsonl"), REPEATED_SESSION_DENIAL_SESSION)
+        .expect("the denial session writes");
+    std::fs::write(
+        dir.join("stopfx2.jsonl"),
+        REPEATED_SESSION_DENIAL_SECOND_SESSION,
+    )
+    .expect("the second denial session writes");
     let guard = RepeatedSessionGuard::hold(&dir);
     (guard, dir)
 }
@@ -168,6 +218,31 @@ fn repeated_session_hook_count(document: &JsonValue, place: usize, field: &str) 
         .expect("the hook carries its evidence")
         .get(field)
         .expect("the evidence carries the named count")
+        .clone()
+}
+
+/// The place of the hook carrying the named
+/// event in the output document, the rider pins
+/// of slice 77 reading their hooks by event
+/// where a cell's configuration carries more
+/// than one.
+fn repeated_session_hook_place(document: &JsonValue, event: &str) -> usize {
+    document
+        .get("hooks")
+        .and_then(JsonValue::as_list)
+        .expect("the hooks stand as a list")
+        .iter()
+        .position(|hook| hook.get("event") == Some(&JsonValue::text(event)))
+        .expect("the hook of the named event stands")
+}
+
+/// The count standing in the named kind of the
+/// effects of the hook at the place given in
+/// the output document.
+fn repeated_session_effect_count(document: &JsonValue, place: usize, kind: &str) -> JsonValue {
+    repeated_session_hook_count(document, place, "effects")
+        .get(kind)
+        .expect("the effects carry the named kind")
         .clone()
 }
 
@@ -635,5 +710,463 @@ fn test_a_session_file_handed_at_three_standings_stands_read_three_times_and_the
     assert_eq!(
         refused.stderr,
         format!("hookdoctor error: {REPEATED_SESSION_DISAGREEMENT_WORDING}\n").into_bytes()
+    );
+}
+
+#[test]
+fn test_the_effects_of_a_hook_stand_counted_over_the_subjects_of_each_reading_of_a_session_file_handed_more_than_once(
+) {
+    // The doubled cell. A denial standing in a
+    // session file handed at two standings
+    // stands counted twice for its hook, the
+    // effects standing counted over the subjects
+    // of each reading exactly as over the
+    // subjects of two distinct files, with the
+    // matched count and the ran count of the
+    // hook standing at two.
+    let (_guard, dir) = repeated_session_cell("r1-doubled");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let stop = repeated_session_hook_place(&document, "Stop");
+    assert_eq!(
+        repeated_session_effect_count(&document, stop, "denial"),
+        JsonValue::Int(2)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "matched"),
+        JsonValue::Int(2)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "ran"),
+        JsonValue::Int(2)
+    );
+    // The tripled cell. The same file handed at
+    // three standings leaves the denial standing
+    // counted three times for its hook, with its
+    // matched count standing at three.
+    let (_guard, dir) = repeated_session_cell("r1-tripled");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let stop = repeated_session_hook_place(&document, "Stop");
+    assert_eq!(
+        repeated_session_effect_count(&document, stop, "denial"),
+        JsonValue::Int(3)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "matched"),
+        JsonValue::Int(3)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "ran"),
+        JsonValue::Int(3)
+    );
+    // The distinct files cell. Two distinct
+    // denial files handed once each leave the
+    // denial standing counted twice for their
+    // hook, standing as the comparison seat of
+    // the repeated readings.
+    let (_guard, dir) = repeated_session_cell("r1-distinct-files");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx2.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let stop = repeated_session_hook_place(&document, "Stop");
+    assert_eq!(
+        repeated_session_effect_count(&document, stop, "denial"),
+        JsonValue::Int(2)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "matched"),
+        JsonValue::Int(2)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "ran"),
+        JsonValue::Int(2)
+    );
+    // The beside cell. The denial file handed
+    // at two standings beside a single matched
+    // handing under one configuration leaves the
+    // denial standing counted twice for the Stop
+    // hook with its matched count and its ran
+    // count standing at two, while the Read hook
+    // stands at matched 1 over its one reading.
+    let (_guard, dir) = repeated_session_cell("r1-beside-single");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let stop = repeated_session_hook_place(&document, "Stop");
+    assert_eq!(
+        repeated_session_effect_count(&document, stop, "denial"),
+        JsonValue::Int(2)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "matched"),
+        JsonValue::Int(2)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "ran"),
+        JsonValue::Int(2)
+    );
+    let read = repeated_session_hook_place(&document, "PreToolUse");
+    assert_eq!(
+        repeated_session_hook_count(&document, read, "matched"),
+        JsonValue::Int(1)
+    );
+}
+
+#[test]
+fn test_an_evidence_document_staged_from_a_repeated_session_call_validates_at_that_call_and_a_document_staged_from_a_single_reading_refuses_there(
+) {
+    // The doubled validates cell. An evidence
+    // document staged from a call handing one
+    // session file at two standings validates in
+    // silence at that call, the evidence check
+    // reading the doubled records alike.
+    let (_guard, dir) = repeated_session_cell("r2-doubled-validates");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The single refuses cell. An evidence
+    // document staged from a call handing the
+    // file once refuses at the doubled call
+    // under the disagreement wording of the
+    // evidence check, with nothing standing on
+    // its output.
+    let (_guard, dir) = repeated_session_cell("r2-single-refuses");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "single.json",
+            "--report",
+            "single.md",
+            "--evidence",
+            "ev1.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--check-evidence",
+            "ev1.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The doubled at single cell. An evidence
+    // document staged from the doubled call
+    // refuses at the single call under the same
+    // wording, the check parting in the other
+    // direction alike.
+    let (_guard, dir) = repeated_session_cell("r2-doubled-at-single");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The no-subject equality cell. An evidence
+    // document staged from a call handing a
+    // session file that supplies no subject for
+    // any configured hook stands accepted at the
+    // doubled call in silence, the evidence
+    // document of the single call standing equal
+    // to the evidence document of the doubled
+    // call, no field of the document counting
+    // the readings.
+    let (_guard, dir) = repeated_session_cell("r2-no-subject-equality");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "single.json",
+            "--report",
+            "single.md",
+            "--evidence",
+            "ev1.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "ev1.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+}
+
+#[test]
+fn test_a_markdown_report_staged_from_a_repeated_session_call_validates_at_that_call_and_a_report_staged_from_a_single_reading_refuses_there(
+) {
+    // The doubled validates cell. A markdown
+    // report staged from a call handing one
+    // session file at two standings validates in
+    // silence at that call, the markdown check
+    // reading the doubled records alike.
+    let (_guard, dir) = repeated_session_cell("r3-doubled-validates");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--check-markdown",
+            "report.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The single refuses cell. A markdown report
+    // staged from a call handing the file once
+    // refuses at the doubled call under the
+    // disagreement wording of the markdown
+    // check, with nothing standing on its
+    // output.
+    let (_guard, dir) = repeated_session_cell("r3-single-refuses");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "single.json",
+            "--report",
+            "single.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--check-markdown",
+            "single.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The doubled at single cell. A markdown
+    // report staged from the doubled call
+    // refuses at the single call under the same
+    // wording, the check parting in the other
+    // direction alike.
+    let (_guard, dir) = repeated_session_cell("r3-doubled-at-single");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--check-markdown",
+            "report.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
     );
 }
