@@ -34,7 +34,7 @@ Class firing-without-effect
 both reports match the committed examples
 ```
 
-The output is the same on every run. Add --evidence PATH to the same command to also write the hookdoctor-evidence/1 document. To verify a standing document instead, drop --output and --report and name exactly one of --check-report, --check-markdown, or --check-evidence. A document that agrees exits 0 and prints nothing.
+The output is the same on every run. Add --evidence PATH to the same command to also write the hookdoctor-evidence/1 document. To verify a standing document instead, drop --output, --report, and any --evidence, and name exactly one of --check-report, --check-markdown, or --check-evidence. A document that agrees exits 0 and prints nothing.
 
 ## Scope and boundaries
 
