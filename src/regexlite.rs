@@ -427,11 +427,7 @@ impl Parser {
             }
             match self.peek() {
                 Some('*') | Some('+') | Some('?') => return Err(InvalidPattern),
-                Some('{') => {
-                    if self.brace_spec().is_some() {
-                        return Err(InvalidPattern);
-                    }
-                }
+                Some('{') if self.brace_spec().is_some() => return Err(InvalidPattern),
                 _ => {}
             }
         }
@@ -792,10 +788,8 @@ impl Pattern {
                 Inst::Jmp(target) => {
                     stack.push(*target);
                 }
-                Inst::Assert(assertion) => {
-                    if assertion.holds(chars, pos) {
-                        stack.push(index + 1);
-                    }
+                Inst::Assert(assertion) if assertion.holds(chars, pos) => {
+                    stack.push(index + 1);
                 }
                 _ => {}
             }

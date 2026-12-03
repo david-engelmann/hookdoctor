@@ -115,51 +115,80 @@ pub fn markdown_float_text(value: f64) -> String {
     json_float_text(value)
 }
 
-fn write_value(value: &JsonValue, indent: usize, out: &mut String) {
-    match value {
-        JsonValue::Null => out.push_str("null"),
-        JsonValue::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
-        JsonValue::Int(integer) => out.push_str(&integer.to_string()),
-        JsonValue::BigInt(text) => out.push_str(text),
-        JsonValue::Float(number) => out.push_str(&json_float_text(*number)),
-        JsonValue::Text(text) => escape_string(text, out),
-        JsonValue::List(items) => {
-            if items.is_empty() {
-                out.push_str("[]");
-                return;
-            }
-            out.push_str("[\n");
-            for (index, item) in items.iter().enumerate() {
-                out.push_str(&"  ".repeat(indent + 1));
-                write_value(item, indent + 1, out);
-                if index + 1 < items.len() {
-                    out.push(',');
-                }
-                out.push('\n');
-            }
-            out.push_str(&"  ".repeat(indent));
-            out.push(']');
-        }
-        JsonValue::Object(pairs) => {
-            if pairs.is_empty() {
-                out.push_str("{}");
-                return;
-            }
-            let mut sorted: Vec<&(String, JsonValue)> = pairs.iter().collect();
-            sorted.sort_by(|a, b| a.0.cmp(&b.0));
-            out.push_str("{\n");
-            for (index, (key, item)) in sorted.iter().enumerate() {
-                out.push_str(&"  ".repeat(indent + 1));
+fn write_indent(indent: usize, out: &mut String) {
+    const SPACES: &str = "                                                                ";
+    let mut remaining = indent * 2;
+    while remaining >= SPACES.len() {
+        out.push_str(SPACES);
+        remaining -= SPACES.len();
+    }
+    if remaining > 0 {
+        out.push_str(&SPACES[..remaining]);
+    }
+}
+
+enum RenderStep<'a> {
+    Value(&'a JsonValue, usize),
+    Text(&'static str),
+    Indent(usize),
+    KeyPrefix(&'a str, usize),
+}
+
+fn write_value(root: &JsonValue, indent: usize, out: &mut String) {
+    let mut stack = vec![RenderStep::Value(root, indent)];
+    while let Some(step) = stack.pop() {
+        match step {
+            RenderStep::Text(text) => out.push_str(text),
+            RenderStep::Indent(level) => write_indent(level, out),
+            RenderStep::KeyPrefix(key, level) => {
+                write_indent(level, out);
                 escape_string(key, out);
                 out.push_str(": ");
-                write_value(item, indent + 1, out);
-                if index + 1 < sorted.len() {
-                    out.push(',');
-                }
-                out.push('\n');
             }
-            out.push_str(&"  ".repeat(indent));
-            out.push('}');
+            RenderStep::Value(value, level) => match value {
+                JsonValue::Null => out.push_str("null"),
+                JsonValue::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
+                JsonValue::Int(integer) => out.push_str(&integer.to_string()),
+                JsonValue::BigInt(text) => out.push_str(text),
+                JsonValue::Float(number) => out.push_str(&json_float_text(*number)),
+                JsonValue::Text(text) => escape_string(text, out),
+                JsonValue::List(items) => {
+                    if items.is_empty() {
+                        out.push_str("[]");
+                        continue;
+                    }
+                    out.push_str("[\n");
+                    stack.push(RenderStep::Text("]"));
+                    stack.push(RenderStep::Indent(level));
+                    for (index, item) in items.iter().enumerate().rev() {
+                        stack.push(RenderStep::Text("\n"));
+                        if index + 1 < items.len() {
+                            stack.push(RenderStep::Text(","));
+                        }
+                        stack.push(RenderStep::Value(item, level + 1));
+                        stack.push(RenderStep::Indent(level + 1));
+                    }
+                }
+                JsonValue::Object(pairs) => {
+                    if pairs.is_empty() {
+                        out.push_str("{}");
+                        continue;
+                    }
+                    let mut sorted: Vec<&(String, JsonValue)> = pairs.iter().collect();
+                    sorted.sort_by(|a, b| a.0.cmp(&b.0));
+                    out.push_str("{\n");
+                    stack.push(RenderStep::Text("}"));
+                    stack.push(RenderStep::Indent(level));
+                    for (index, (key, item)) in sorted.iter().enumerate().rev() {
+                        stack.push(RenderStep::Text("\n"));
+                        if index + 1 < sorted.len() {
+                            stack.push(RenderStep::Text(","));
+                        }
+                        stack.push(RenderStep::Value(item, level + 1));
+                        stack.push(RenderStep::KeyPrefix(key.as_str(), level + 1));
+                    }
+                }
+            },
         }
     }
 }

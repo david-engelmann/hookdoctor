@@ -13,9 +13,11 @@
 //! them over, their bytes whole, so a file name carrying a byte
 //! that is not UTF-8 names the file it names.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io::Write;
+#[cfg(unix)]
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -114,8 +116,85 @@ const FLAGS: &[FlagSpec] = &[
 /// its last value.
 type Values = HashMap<&'static str, Vec<OsString>>;
 
-fn token_bytes(token: &OsString) -> &[u8] {
-    token.as_os_str().as_bytes()
+#[cfg(unix)]
+fn token_bytes(token: &OsString) -> Cow<'_, [u8]> {
+    Cow::Borrowed(token.as_os_str().as_bytes())
+}
+
+#[cfg(windows)]
+fn token_bytes(token: &OsString) -> Cow<'_, [u8]> {
+    use std::os::windows::ffi::OsStrExt;
+    if let Some(text) = token.to_str() {
+        return Cow::Borrowed(text.as_bytes());
+    }
+    let mapped: Vec<u8> = token
+        .as_os_str()
+        .encode_wide()
+        .map(|unit| {
+            u8::try_from(unit)
+                .ok()
+                .filter(|b| b.is_ascii())
+                .unwrap_or(0xFF)
+        })
+        .collect();
+    Cow::Owned(mapped)
+}
+
+#[cfg(all(not(unix), not(windows)))]
+fn token_bytes(token: &OsString) -> Cow<'_, [u8]> {
+    match token.to_str() {
+        Some(text) => Cow::Borrowed(text.as_bytes()),
+        None => Cow::Owned(token.to_string_lossy().into_owned().into_bytes()),
+    }
+}
+
+#[cfg(unix)]
+fn split_long_flag(token: &OsString) -> Option<(Vec<u8>, Option<OsString>)> {
+    let long = token.as_os_str().as_bytes().strip_prefix(b"--")?;
+    Some(match long.iter().position(|byte| *byte == b'=') {
+        Some(equal) => (
+            long[..equal].to_vec(),
+            Some(OsString::from_vec(long[equal + 1..].to_vec())),
+        ),
+        None => (long.to_vec(), None),
+    })
+}
+
+#[cfg(windows)]
+fn split_long_flag(token: &OsString) -> Option<(Vec<u8>, Option<OsString>)> {
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    let units: Vec<u16> = token.as_os_str().encode_wide().collect();
+    let long = units.strip_prefix(&[u16::from(b'-'), u16::from(b'-')])?;
+    let (name_units, inline) = match long.iter().position(|unit| *unit == u16::from(b'=')) {
+        Some(equal) => (
+            &long[..equal],
+            Some(OsString::from_wide(&long[equal + 1..])),
+        ),
+        None => (long, None),
+    };
+    let name: Vec<u8> = name_units
+        .iter()
+        .map(|&unit| {
+            u8::try_from(unit)
+                .ok()
+                .filter(|b| b.is_ascii())
+                .unwrap_or(0xFF)
+        })
+        .collect();
+    Some((name, inline))
+}
+
+#[cfg(all(not(unix), not(windows)))]
+fn split_long_flag(token: &OsString) -> Option<(Vec<u8>, Option<OsString>)> {
+    let text = token.to_string_lossy();
+    let long = text.strip_prefix("--")?;
+    Some(match long.find('=') {
+        Some(equal) => (
+            long.as_bytes()[..equal].to_vec(),
+            Some(OsString::from(&long[equal + 1..])),
+        ),
+        None => (long.as_bytes().to_vec(), None),
+    })
 }
 
 /// The negative number shapes the Python argument reader does
@@ -232,7 +311,8 @@ fn scan(args: &[OsString]) -> Scan {
     let mut position = 0;
     while position < args.len() {
         let token = &args[position];
-        let tok = token_bytes(token);
+        let tok_cow = token_bytes(token);
+        let tok = tok_cow.as_ref();
         if after_separator {
             refused_at_end = true;
             position += 1;
@@ -250,15 +330,8 @@ fn scan(args: &[OsString]) -> Scan {
         if is_help_with_equals(tok) {
             return Scan::UsageError;
         }
-        if let Some(long) = tok.strip_prefix(b"--") {
-            let (name, inline) = match long.iter().position(|byte| *byte == b'=') {
-                Some(equal) => (
-                    &long[..equal],
-                    Some(OsString::from_vec(long[equal + 1..].to_vec())),
-                ),
-                None => (long, None),
-            };
-            match match_long(name) {
+        if let Some((name, inline)) = split_long_flag(token) {
+            match match_long(&name) {
                 LongMatch::Help => {
                     if inline.is_some() {
                         return Scan::UsageError;
@@ -278,7 +351,7 @@ fn scan(args: &[OsString]) -> Scan {
                             value
                         }
                         None => match args.get(position + 1) {
-                            Some(value) if !looks_like_option(token_bytes(value)) => {
+                            Some(value) if !looks_like_option(&token_bytes(value)) => {
                                 let value = value.clone();
                                 position += 2;
                                 value

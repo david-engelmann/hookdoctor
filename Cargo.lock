@@ -3,5 +3,9 @@
 version = 4
 
 [[package]]
+name = "codepoint_scan"
+version = "0.1.0"
+
+[[package]]
 name = "hookdoctor"
 version = "0.1.0"
