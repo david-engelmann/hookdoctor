@@ -88,6 +88,7 @@ fn run_report(dir: &Path, extra: &[(&str, OsString)]) -> Output {
     command.output().expect("the binary runs")
 }
 
+#[cfg(unix)]
 fn run_check(dir: &Path, flag: &str, target: &Path, word: &OsString) -> Output {
     Command::new(env!("CARGO_BIN_EXE_hookdoctor"))
         .arg("--config")
@@ -114,6 +115,7 @@ fn window_bound(dir: &Path, member: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+#[cfg(unix)]
 fn markdown_window_line(dir: &Path) -> String {
     let text = std::fs::read_to_string(dir.join("report.md")).expect("the markdown stands");
     text.lines()

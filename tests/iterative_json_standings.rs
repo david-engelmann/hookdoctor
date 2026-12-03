@@ -145,15 +145,16 @@ fn test_mixed_deep_nesting_preserves_escapes_numbers_order_and_duplicate_key_ref
         );
         assert!(rendered.contains("\\u00e9\\ud83d\\ude00"));
 
-        // Duplicate key refusal at depth 3999 (3999 enclosing lists + duplicated object).
+        // Duplicate key refusal at depth 3999 (3999 enclosing lists + duplicated object),
+        // verifying that the first repeated key in written order ("b", not "a") is named.
         let dup_input = format!(
-            "{}{{\"dup\":1,\"dup\":2}}{}",
+            "{}{{\"a\":1,\"b\":2,\"b\":3,\"a\":4}}{}",
             "[".repeat(3999),
             "]".repeat(3999)
         );
         assert_eq!(
             parse_json(&dup_input),
-            Err(ParseFailure::DuplicateKey("dup".to_string()))
+            Err(ParseFailure::DuplicateKey("b".to_string()))
         );
         let lenient_dup =
             parse_json_lenient(&dup_input).expect("lenient mode samples duplicate at depth 3999");
@@ -161,6 +162,12 @@ fn test_mixed_deep_nesting_preserves_escapes_numbers_order_and_duplicate_key_ref
         for _ in 0..3999 {
             dup_cursor = &dup_cursor.as_list().expect("enclosing list stands")[0];
         }
-        assert_eq!(dup_cursor.get("dup"), Some(&JsonValue::Int(2)));
+        assert_eq!(
+            dup_cursor.as_object(),
+            Some(&vec![
+                ("a".to_string(), JsonValue::Int(4)),
+                ("b".to_string(), JsonValue::Int(3)),
+            ])
+        );
     });
 }

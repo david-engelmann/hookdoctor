@@ -51,7 +51,7 @@ fn test_agents_template_and_annex() {
 
 #[test]
 fn test_workspace_carries_unpublished_codepoint_scan_with_zero_runtime_dependencies() {
-    let root_manifest = read("Cargo.toml");
+    let root_manifest = read("Cargo.toml").replace("\r\n", "\n");
     assert!(root_manifest.contains("[workspace]"));
     assert!(root_manifest.contains("members = [\".\", \"crates/codepoint_scan\"]"));
     assert!(root_manifest.contains("default-members = [\".\", \"crates/codepoint_scan\"]"));
@@ -73,7 +73,7 @@ fn test_workspace_carries_unpublished_codepoint_scan_with_zero_runtime_dependenc
         "root hookdoctor keeps zero runtime dependencies: {runtime_deps:?}"
     );
 
-    let scanner_manifest = read("crates/codepoint_scan/Cargo.toml");
+    let scanner_manifest = read("crates/codepoint_scan/Cargo.toml").replace("\r\n", "\n");
     assert!(scanner_manifest.contains("name = \"codepoint_scan\""));
     assert!(scanner_manifest.contains("publish = false"));
     assert!(scanner_manifest.contains("rust-version = \"1.87\""));
@@ -85,16 +85,42 @@ fn test_workspace_carries_unpublished_codepoint_scan_with_zero_runtime_dependenc
 
 #[test]
 fn test_ci_workflow_hardens_permissions_and_runs_multi_os_and_msrv_gates() {
-    let ci = read(".github/workflows/ci.yml");
+    let ci = read(".github/workflows/ci.yml").replace("\r\n", "\n");
     assert!(ci.contains("permissions:\n  contents: read"));
-    assert!(ci.contains("persist-credentials: false"));
-    assert!(ci.contains("rust:\n    runs-on: ubuntu-latest"));
-    assert!(ci.contains("cargo fmt --all -- --check"));
-    assert!(ci.contains("cargo clippy --workspace --all-targets -- -D warnings"));
-    assert!(ci.contains("cargo test --workspace"));
-    assert!(ci.contains("cargo run -p codepoint_scan"));
-    assert!(ci.contains("macos-latest"));
-    assert!(ci.contains("windows-latest"));
-    assert!(ci.contains("msrv:"));
-    assert!(ci.contains("1.87.0"));
+    let checkouts = ci.matches("actions/checkout@v4").count();
+    assert!(
+        checkouts >= 3,
+        "workflow checks out in at least 3 jobs, found {checkouts}"
+    );
+    assert_eq!(
+        ci.matches("persist-credentials: false").count(),
+        checkouts,
+        "every checkout step disables credential persistence"
+    );
+
+    let after_rust = ci
+        .split("\n  rust:\n")
+        .nth(1)
+        .expect("workflow carries rust job");
+    let (rust_job, after_xp) = after_rust
+        .split_once("\n  cross-platform:\n")
+        .expect("workflow carries cross-platform job");
+    let (xp_job, msrv_job) = after_xp
+        .split_once("\n  msrv:\n")
+        .expect("workflow carries msrv job");
+
+    assert!(rust_job.contains("runs-on: ubuntu-latest"));
+    assert!(rust_job.contains("cargo fmt --all -- --check"));
+    assert!(rust_job.contains("cargo clippy --workspace --all-targets -- -D warnings"));
+    assert!(rust_job.contains("cargo test --workspace"));
+    assert!(rust_job.contains("cargo run -p codepoint_scan"));
+
+    assert!(xp_job.contains("macos-latest"));
+    assert!(xp_job.contains("windows-latest"));
+    assert!(xp_job.contains("cargo test --workspace"));
+    assert!(xp_job.contains("cargo clippy --workspace --all-targets -- -D warnings"));
+
+    assert!(msrv_job.contains("runs-on: ubuntu-latest"));
+    assert!(msrv_job.contains("1.87.0"));
+    assert!(msrv_job.contains("cargo test --workspace"));
 }

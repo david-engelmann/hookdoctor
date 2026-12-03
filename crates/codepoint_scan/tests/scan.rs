@@ -33,13 +33,19 @@ fn run_scan(args: &[&Path]) -> std::process::Output {
 
 #[test]
 fn test_codepoint_scan_accepts_clean_utf8_tree_and_refuses_em_and_en_dashes() {
-    // Clean UTF-8 tree (including an excluded target/ file with a dash) passes with exit 0.
+    // Clean UTF-8 tree (including excluded target/, .git/, and binary .png files) passes with exit 0.
     let (_guard, clean) = fresh_dir("clean");
     std::fs::write(clean.join("ok.md"), "Clean ASCII and UTF-8 cafe\u{00e9}.\n")
         .expect("clean file writes");
     std::fs::create_dir_all(clean.join("target")).expect("target dir creates");
     std::fs::write(clean.join("target/ignored.txt"), "ignored \u{2014} dash\n")
         .expect("ignored target file writes");
+    std::fs::create_dir_all(clean.join(".git")).expect(".git dir creates");
+    std::fs::write(clean.join(".git/HEAD"), "ref \u{2014} and \u{2013}\n")
+        .expect("ignored .git file writes");
+    let mut binary_bytes = b"\x89PNG\r\n\x1a\n\xff".to_vec();
+    binary_bytes.extend_from_slice("dash \u{2014} \u{2013}".as_bytes());
+    std::fs::write(clean.join("diagram.png"), binary_bytes).expect("binary png writes");
     let out = run_scan(&[&clean]);
     assert_eq!(out.status.code(), Some(0));
     let stdout = String::from_utf8(out.stdout).expect("stdout is UTF-8");
@@ -69,6 +75,19 @@ fn test_codepoint_scan_accepts_clean_utf8_tree_and_refuses_em_and_en_dashes() {
     std::fs::write(invalid_dir.join("raw.txt"), [0x66_u8, 0xff, 0x0a])
         .expect("raw byte file writes");
     let out = run_scan(&[&invalid_dir]);
+    assert_eq!(out.status.code(), Some(2));
+    let stderr = String::from_utf8(out.stderr).expect("stderr is UTF-8");
+    assert!(stderr.contains("scan error"));
+
+    // Nonexistent scan root exits 2 with a scan error.
+    let missing = clean.join("does-not-exist");
+    let out = run_scan(&[&missing]);
+    assert_eq!(out.status.code(), Some(2));
+    let stderr = String::from_utf8(out.stderr).expect("stderr is UTF-8");
+    assert!(stderr.contains("scan error"));
+
+    // Extra CLI arguments exit 2 with a scan error.
+    let out = run_scan(&[&clean, &em_dir]);
     assert_eq!(out.status.code(), Some(2));
     let stderr = String::from_utf8(out.stderr).expect("stderr is UTF-8");
     assert!(stderr.contains("scan error"));
