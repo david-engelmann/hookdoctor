@@ -12,6 +12,7 @@ pub mod reader;
 pub mod regexlite;
 pub mod render;
 pub mod report;
+pub mod v2;
 
 pub use errors::{HookdoctorError, ReportValidationError};
 pub use examine::{
