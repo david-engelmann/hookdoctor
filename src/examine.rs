@@ -52,7 +52,10 @@ pub fn matcher_matches(
     }
 }
 
-fn window_bound(text: Option<&str>, label: &str) -> Result<Option<i128>, HookdoctorError> {
+pub(crate) fn window_bound(
+    text: Option<&str>,
+    label: &str,
+) -> Result<Option<i128>, HookdoctorError> {
     match text {
         None => Ok(None),
         Some(value) => match parse_instant(value) {
@@ -264,22 +267,27 @@ fn denial_attribution(chars: &[char]) -> Option<String> {
     None
 }
 
-/// Apply the denial reading of HD2-5 to one outcome text.
-fn denial_by_outcome_text(hook: &HookConfig, text: &str) -> bool {
+/// Apply the denial reading of HD2-5 to one outcome text against a hook target.
+pub(crate) fn denial_by_target_text(target: &str, text: &str) -> bool {
     let lowered = text.to_lowercase();
     let lowered_chars: Vec<char> = lowered.chars().collect();
     if negated_denial_present(&lowered_chars) {
         return false;
     }
     let attribution = denial_attribution(&lowered_chars);
-    if text.contains(&hook.command) {
+    if text.contains(target) {
         return attribution.is_none()
-            || attribution.as_deref() == Some(hook.command.to_lowercase().as_str());
+            || attribution.as_deref() == Some(target.to_lowercase().as_str());
     }
     if !denial_word_present(&lowered) {
         return false;
     }
     attribution.is_none()
+}
+
+/// Apply the denial reading of HD2-5 to one outcome text.
+fn denial_by_outcome_text(hook: &HookConfig, text: &str) -> bool {
+    denial_by_target_text(&hook.command, text)
 }
 
 /// Decide whether a run record name is this hook own name form.
@@ -332,7 +340,7 @@ fn run_agrees(hook: &HookConfig, record: &TraceRecord, event: &str) -> bool {
     event == hook.event && run_identifies(hook, record)
 }
 
-fn levenshtein(left: &str, right: &str) -> usize {
+pub(crate) fn levenshtein(left: &str, right: &str) -> usize {
     let left: Vec<char> = left.chars().collect();
     let right: Vec<char> = right.chars().collect();
     if left == right {
@@ -352,7 +360,7 @@ fn levenshtein(left: &str, right: &str) -> usize {
     previous[right.len()]
 }
 
-fn name_form_key(name: &str) -> String {
+pub(crate) fn name_form_key(name: &str) -> String {
     name.to_lowercase().replace(['-', '_'], "")
 }
 
