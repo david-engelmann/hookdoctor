@@ -38,14 +38,14 @@ fn float_of(text: &str) -> f64 {
 
 fn text_of(text: &str) -> String {
     match ok(text) {
-        JsonValue::Text(value) => value,
+        JsonValue::Text(ref value) => value.clone(),
         other => panic!("{text:?} gave {other:?}, not a text"),
     }
 }
 
 fn lenient_text_of(text: &str) -> String {
     match parse_json_lenient(text) {
-        Ok(JsonValue::Text(value)) => value,
+        Ok(JsonValue::Text(ref value)) => value.clone(),
         other => panic!("lenient {text:?} gave {other:?}, not a text"),
     }
 }

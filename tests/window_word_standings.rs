@@ -88,6 +88,7 @@ fn run_report(dir: &Path, extra: &[(&str, OsString)]) -> Output {
     command.output().expect("the binary runs")
 }
 
+#[cfg(unix)]
 fn run_check(dir: &Path, flag: &str, target: &Path, word: &OsString) -> Output {
     Command::new(env!("CARGO_BIN_EXE_hookdoctor"))
         .arg("--config")
@@ -114,6 +115,7 @@ fn window_bound(dir: &Path, member: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+#[cfg(unix)]
 fn markdown_window_line(dir: &Path) -> String {
     let text = std::fs::read_to_string(dir.join("report.md")).expect("the markdown stands");
     text.lines()
@@ -626,8 +628,13 @@ fn test_a_session_label_word_carrying_a_raw_byte_refuses_in_its_own_wording_and_
     let mut named_settings = name_cell.as_os_str().as_bytes().to_vec();
     named_settings.extend_from_slice(b"/set\xfftings.json");
     let named_settings_path = PathBuf::from(OsString::from_vec(named_settings));
-    std::fs::write(&named_settings_path, SETTINGS_TEXT)
-        .expect("the configuration stands under its byte name");
+    if let Err(err) = std::fs::write(&named_settings_path, SETTINGS_TEXT) {
+        if cfg!(target_os = "linux") {
+            panic!("the configuration stands under its byte name: {err}");
+        }
+        std::fs::remove_dir_all(&pin).expect("a pin directory clears");
+        return;
+    }
     let output = Command::new(env!("CARGO_BIN_EXE_hookdoctor"))
         .arg("--config")
         .arg(&named_settings_path)

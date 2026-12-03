@@ -105,6 +105,8 @@ fn collect_files(root: &Path, dir: &Path, into: &mut BTreeMap<String, Vec<u8>>) 
                 .expect("a written file stands under the case directory")
                 .to_string_lossy()
                 .into_owned();
+            #[cfg(windows)]
+            let rel = rel.replace('\\', "/");
             let bytes = std::fs::read(&path).expect("a written file reads");
             into.insert(rel, bytes);
         }
@@ -284,8 +286,69 @@ fn test_cli_battery_matches_the_python_record() {
         );
     }
     for (index, case) in cases.iter().enumerate() {
+        #[cfg(windows)]
+        if case.get("name").and_then(|value| value.as_text())
+            == Some("a session path whose name carries a backslash")
+        {
+            continue;
+        }
         run_case(index, case);
     }
+}
+
+/// The Windows source-name pin of Slice HD-1 amending PORT2-4. On
+/// Windows, backslash is a directory separator rather than a filename
+/// character, so source_name extracts the final component after the
+/// separator for both configuration and session paths.
+#[cfg(windows)]
+#[test]
+fn test_windows_source_name_uses_the_final_path_component_after_the_separator() {
+    let dir = pin_dir("hookdoctor-cli-windows-source-name");
+    let _scratch = ScratchDir::hold(&dir);
+    let sub = dir.join("nested\\dir");
+    std::fs::create_dir_all(&sub).expect("the nested directory stands");
+    let settings = recorded_input(
+        "deterministic outputs over the examples",
+        "synthetic-settings.json",
+    );
+    let session = recorded_input(
+        "deterministic outputs over the examples",
+        "synthetic-session.jsonl",
+    );
+    let settings_path = sub.join("win-settings.json");
+    let session_path = sub.join("win-session.jsonl");
+    std::fs::write(&settings_path, settings.as_bytes()).expect("the configuration stands");
+    std::fs::write(&session_path, session.as_bytes()).expect("the session stands");
+    let output_path = dir.join("report.json");
+    let report_path = dir.join("report.md");
+    let output = Command::new(env!("CARGO_BIN_EXE_hookdoctor"))
+        .arg("--config")
+        .arg(&settings_path)
+        .arg("--session")
+        .arg(&session_path)
+        .arg("--output")
+        .arg(&output_path)
+        .arg("--report")
+        .arg(&report_path)
+        .output()
+        .expect("the binary runs");
+    assert_eq!(output.status.code(), Some(0));
+    assert!(output.stderr.is_empty());
+    let report_text = std::fs::read_to_string(&output_path).expect("the report stands");
+    let report = read_json_document(&report_text, "report").expect("the report parses");
+    assert_eq!(
+        report.get("config_source").and_then(JsonValue::as_text),
+        Some("win-settings.json")
+    );
+    let sources: Vec<Option<&str>> = report
+        .get("session_sources")
+        .and_then(JsonValue::as_list)
+        .expect("session sources stand as a list")
+        .iter()
+        .map(JsonValue::as_text)
+        .collect();
+    assert_eq!(sources, vec![Some("win-session.jsonl")]);
+    std::fs::remove_dir_all(&dir).expect("a pin directory clears");
 }
 
 /// The configuration label pin of obligation PORT2-3. The label
@@ -469,13 +532,21 @@ fn test_a_file_name_carrying_a_non_utf8_byte_is_read() {
     let mut bad_settings = dir.as_os_str().as_bytes().to_vec();
     bad_settings.extend_from_slice(b"/set\xfftings.json");
     let bad_settings_path = PathBuf::from(OsString::from_vec(bad_settings));
-    std::fs::write(&bad_settings_path, settings.as_bytes())
-        .expect("the configuration stands under its byte name");
+    if let Err(err) = std::fs::write(&bad_settings_path, settings.as_bytes()) {
+        if cfg!(target_os = "linux") {
+            panic!("the configuration stands under its byte name: {err}");
+        }
+        return;
+    }
     let mut bad_session = dir.as_os_str().as_bytes().to_vec();
     bad_session.extend_from_slice(b"/sess\xffion.jsonl");
     let bad_session_path = PathBuf::from(OsString::from_vec(bad_session));
-    std::fs::write(&bad_session_path, session.as_bytes())
-        .expect("the session stands under its byte name");
+    if let Err(err) = std::fs::write(&bad_session_path, session.as_bytes()) {
+        if cfg!(target_os = "linux") {
+            panic!("the session stands under its byte name: {err}");
+        }
+        return;
+    }
     let output = Command::new(env!("CARGO_BIN_EXE_hookdoctor"))
         .arg("--config")
         .arg(bad_settings_path.as_os_str())

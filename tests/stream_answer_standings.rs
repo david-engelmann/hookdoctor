@@ -26,7 +26,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 use std::process::Stdio;
 
 const USAGE_LINE: &str = "usage: hookdoctor --config PATH --session PATH [--session PATH ...] --output PATH --report PATH [--config-label TEXT] [--session-label TEXT ...] [--window-start TIMESTAMP] [--window-end TIMESTAMP] [--evidence PATH] [--check-evidence PATH] [--check-report PATH] [--check-markdown PATH]";
@@ -39,9 +39,9 @@ const SETTINGS: &str =
 const SESSION: &str = "{\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"timestamp\":\"2026-01-01T00:00:05Z\",\"sessionId\":\"s1\",\"hookInfos\":[{\"command\":\"alpha\"}],\"preventedContinuation\":true,\"hasOutput\":false,\"hookErrors\":[],\"hookCount\":1}\n";
 
 /// The device that refuses every write handed to
-/// it, standing on the unix systems as the stream
+/// it, standing on the linux systems as the stream
 /// that takes no byte of any answer.
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 const REFUSING_DEVICE: &str = "/dev/full";
 
 fn help_bytes() -> Vec<u8> {
@@ -111,7 +111,7 @@ fn run_at(dir: &Path, args: &[&str]) -> Answer {
 /// stream stands redirected at the device that
 /// refuses every write, the other stream standing
 /// captured through a pipe the pin reads back.
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 fn run_at_refusing(dir: &Path, args: &[&str], refuse_stdout: bool) -> Answer {
     let mut command = Command::new(env!("CARGO_BIN_EXE_hookdoctor"));
     command.args(args).current_dir(dir);
@@ -138,7 +138,7 @@ fn run_at_refusing(dir: &Path, args: &[&str], refuse_stdout: bool) -> Answer {
     }
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 #[test]
 fn test_a_help_answer_whose_stream_refuses_its_bytes_still_exits_at_zero() {
     // The short cell and the long cell and the
@@ -160,7 +160,7 @@ fn test_a_help_answer_whose_stream_refuses_its_bytes_still_exits_at_zero() {
     }
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 #[test]
 fn test_a_usage_answer_whose_stream_refuses_its_bytes_still_exits_at_two() {
     // The unknown cell and the empty cell and the
@@ -182,7 +182,7 @@ fn test_a_usage_answer_whose_stream_refuses_its_bytes_still_exits_at_two() {
     }
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 #[test]
 fn test_a_refusal_answer_whose_stream_refuses_its_bytes_still_exits_at_two() {
     // The missing cell. A configuration file that

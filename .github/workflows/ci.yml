@@ -5,14 +5,56 @@ on:
   pull_request:
   merge_group:
 
+permissions:
+  contents: read
+
 jobs:
   rust:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run the Rust tests
-        run: cargo test
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
       - name: Check the formatting
-        run: cargo fmt --check
+        run: cargo fmt --all -- --check
       - name: Run the linter
-        run: cargo clippy --offline --all-targets
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Run the workspace tests
+        run: cargo test --workspace
+      - name: Run the codepoint scan
+        run: cargo run -p codepoint_scan
+
+  cross-platform:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+          components: clippy
+      - name: Run the workspace tests
+        run: cargo test --workspace
+      - name: Run the linter
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: "1.87.0"
+      - name: Run the MSRV 1.87 workspace tests
+        run: cargo test --workspace

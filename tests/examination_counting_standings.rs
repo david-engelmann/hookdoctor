@@ -121,7 +121,8 @@ fn test_a_stop_subject_counts_as_matched_for_every_stop_hook_and_as_ran_only_for
     named.commands = vec!["stopper.sh".to_string()];
     named.prevented_continuation = true;
     named.has_output = true;
-    let (entries, _) = examine_hooks(&[stop_hook.clone()], &[named], None, None, &[]).unwrap();
+    let (entries, _) =
+        examine_hooks(std::slice::from_ref(&stop_hook), &[named], None, None, &[]).unwrap();
     let e = entry(&entries, "Stop:0:0");
     assert_eq!(matched_ran(e), (1, 1));
     assert_eq!(effects_of(e), (1, 0, 1));
@@ -174,7 +175,8 @@ fn test_a_stop_subject_counts_as_matched_for_every_stop_hook_and_as_ran_only_for
     second.commands = vec!["other.sh".to_string(), "stopper.sh".to_string()];
     second.prevented_continuation = true;
     second.has_output = true;
-    let (entries, _) = examine_hooks(&[stop_hook.clone()], &[second], None, None, &[]).unwrap();
+    let (entries, _) =
+        examine_hooks(std::slice::from_ref(&stop_hook), &[second], None, None, &[]).unwrap();
     let e = entry(&entries, "Stop:0:0");
     assert_eq!(matched_ran(e), (1, 1));
     assert_eq!(effects_of(e), (1, 0, 1));
@@ -248,7 +250,14 @@ fn test_a_prompt_subject_matches_under_any_matcher_and_counts_no_effect() {
     // under a standing matcher as under none.
     let prompt_hook = hook("UserPromptSubmit", Some("Bash"), "prompt.sh");
     let prompt = record("prompt", 1);
-    let (entries, _) = examine_hooks(&[prompt_hook], &[prompt.clone()], None, None, &[]).unwrap();
+    let (entries, _) = examine_hooks(
+        &[prompt_hook],
+        std::slice::from_ref(&prompt),
+        None,
+        None,
+        &[],
+    )
+    .unwrap();
     let e = entry(&entries, "UserPromptSubmit:0:0");
     assert_eq!(matched_ran(e), (1, 1));
     assert_eq!(effects_of(e), (0, 0, 0));
@@ -274,7 +283,14 @@ fn test_one_run_record_counts_at_most_one_effect_of_each_kind_and_two_run_record
     run.command = Some("guard.sh".to_string());
     run.content = "{\"decision\": \"block\", \"additionalContext\": \"ctx\"}".to_string();
     run.stdout = "{\"permissionDecision\": \"deny\", \"updatedInput\": {}}".to_string();
-    let (entries, _) = examine_hooks(&[run_hook.clone()], &[run.clone()], None, None, &[]).unwrap();
+    let (entries, _) = examine_hooks(
+        std::slice::from_ref(&run_hook),
+        std::slice::from_ref(&run),
+        None,
+        None,
+        &[],
+    )
+    .unwrap();
     let e = entry(&entries, "PreToolUse:0:0");
     assert_eq!(matched_ran(e), (1, 1));
     assert_eq!(effects_of(e), (1, 1, 1));
@@ -314,9 +330,23 @@ fn test_a_tool_less_subject_under_a_hook_whose_matcher_is_not_a_valid_pattern_re
 fn test_a_window_bound_that_does_not_read_as_an_instant_refuses_with_the_wording_of_its_own_bound()
 {
     let any_hook = hook("Stop", None, "stopper.sh");
-    let err = examine_hooks(&[any_hook.clone()], &[], Some("junk"), None, &[]).unwrap_err();
+    let err = examine_hooks(
+        std::slice::from_ref(&any_hook),
+        &[],
+        Some("junk"),
+        None,
+        &[],
+    )
+    .unwrap_err();
     assert_eq!(err.message(), "the window start is not a timestamp");
-    let err = examine_hooks(&[any_hook.clone()], &[], None, Some("junk"), &[]).unwrap_err();
+    let err = examine_hooks(
+        std::slice::from_ref(&any_hook),
+        &[],
+        None,
+        Some("junk"),
+        &[],
+    )
+    .unwrap_err();
     assert_eq!(err.message(), "the window end is not a timestamp");
     let err = unconfigured_runs(&[any_hook], &[], Some("junk"), None, &[]).unwrap_err();
     assert_eq!(err.message(), "the window start is not a timestamp");
