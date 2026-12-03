@@ -8,7 +8,7 @@ Hook tooling logs that a hook fired and checks that it is installed, and never j
 
 ## Run it
 
-From a fresh clone, one command examines the bundled synthetic settings and session file and writes the JSON and markdown reports. The run needs a Rust toolchain and nothing else, because the crate depends on no other crate. The grep prints each hook and its class, and the cmp confirms both reports match the committed examples byte for byte.
+From a fresh clone, one command examines the bundled synthetic settings and session file and writes the JSON and markdown reports. The run needs a Rust toolchain with the C linker it builds with, and no other crate, because hookdoctor depends on none. The grep prints each hook and its class, and the cmp confirms both reports match the committed examples byte for byte.
 
 ```
 git clone https://github.com/david-engelmann/hookdoctor.git
@@ -34,7 +34,7 @@ Class firing-without-effect
 both reports match the committed examples
 ```
 
-The output is the same on every run. Pass --evidence PATH to also write the hookdoctor-evidence/1 document, and --check-report, --check-markdown, or --check-evidence to verify a standing document against a fresh examination.
+The output is the same on every run. Add --evidence PATH to the same command to also write the hookdoctor-evidence/1 document. To verify a standing document instead, drop --output and --report and name exactly one of --check-report, --check-markdown, or --check-evidence. A document that agrees exits 0 and prints nothing.
 
 ## Scope and boundaries
 
