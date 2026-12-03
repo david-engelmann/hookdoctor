@@ -37,7 +37,18 @@ const HOOK_ATTACHMENT_TYPES: [&str; 3] = [
 
 const ERROR_ATTACHMENT_TYPES: [&str; 2] = ["hook_blocking_error", "hook_non_blocking_error"];
 
-const V1_EVENTS: [&str; 4] = ["PreToolUse", "PostToolUse", "UserPromptSubmit", "Stop"];
+const V2_MODERN_EVENTS: [&str; 10] = [
+    "PostToolUseFailure",
+    "PermissionRequest",
+    "SessionStart",
+    "SessionEnd",
+    "Notification",
+    "SubagentStart",
+    "SubagentStop",
+    "PreCompact",
+    "PostCompact",
+    "StopFailure",
+];
 
 /// The five Claude Code hook handler types of obligation V2-1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -227,6 +238,7 @@ pub struct TraceRecordV2 {
     pub lifecycle_event: Option<String>,
     pub subject_value: Option<String>,
     pub hook_type: Option<HookType>,
+    pub unknown_hook_type: Option<String>,
     pub target: Option<String>,
     pub injected_context: String,
     pub from_progress: bool,
@@ -234,12 +246,17 @@ pub struct TraceRecordV2 {
 
 impl TraceRecordV2 {
     fn from_base(base: TraceRecord) -> Self {
-        let target = base.command.clone();
+        let target = base
+            .command
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
         TraceRecordV2 {
             base,
             lifecycle_event: None,
             subject_value: None,
             hook_type: None,
+            unknown_hook_type: None,
             target,
             injected_context: String::new(),
             from_progress: false,
@@ -562,7 +579,8 @@ fn walk_session_dir(
 /// refusing symbolic links and sorting lexicographically by
 /// normalized forward-slash relative path per obligation V2-4.
 pub fn discover_session_files(dir: &Path) -> Result<Vec<PathBuf>, HookdoctorError> {
-    let meta = std::fs::symlink_metadata(dir)
+    let normalized_root: PathBuf = dir.components().collect();
+    let meta = std::fs::symlink_metadata(&normalized_root)
         .map_err(|_| HookdoctorError::new("the session directory could not be read"))?;
     let file_type = meta.file_type();
     if file_type.is_symlink() {
@@ -574,7 +592,7 @@ pub fn discover_session_files(dir: &Path) -> Result<Vec<PathBuf>, HookdoctorErro
         return Err(HookdoctorError::new("the session path is not a directory"));
     }
     let mut collected: Vec<(String, PathBuf)> = Vec::new();
-    walk_session_dir(dir, dir, &mut collected)?;
+    walk_session_dir(&normalized_root, &normalized_root, &mut collected)?;
     collected.sort_by(|left, right| left.0.cmp(&right.0));
     Ok(collected.into_iter().map(|(_, path)| path).collect())
 }
@@ -621,7 +639,7 @@ pub fn compose_window_start(
         Some(text) => {
             let instant = parse_instant(text)
                 .ok_or_else(|| HookdoctorError::new("the window start is not a timestamp"))?;
-            Some((instant, text.to_string()))
+            Some(instant)
         }
     };
     let mut mtime_max: Option<i128> = None;
@@ -640,14 +658,8 @@ pub fn compose_window_start(
         }
     }
     match (since_bound, mtime_max) {
-        (Some((s_inst, s_text)), Some(m_inst)) => {
-            if m_inst > s_inst {
-                Ok(Some(format_instant_utc(m_inst)))
-            } else {
-                Ok(Some(s_text))
-            }
-        }
-        (Some((_, s_text)), None) => Ok(Some(s_text)),
+        (Some(s_inst), Some(m_inst)) => Ok(Some(format_instant_utc(s_inst.max(m_inst)))),
+        (Some(s_inst), None) => Ok(Some(format_instant_utc(s_inst))),
         (None, Some(m_inst)) => Ok(Some(format_instant_utc(m_inst))),
         (None, None) => Ok(None),
     }
@@ -682,8 +694,10 @@ fn extract_hook_infos_targets(value: Option<&JsonValue>) -> Vec<String> {
     if let Some(JsonValue::List(infos)) = value {
         for info in infos {
             if info.is_object() {
-                if let Some(target) =
-                    first_non_empty_field(info, &["command", "url", "prompt", "mcp_tool", "target"])
+                if let Some(command) = info.get("command").and_then(JsonValue::as_text) {
+                    targets.push(command.to_string());
+                } else if let Some(target) =
+                    first_non_empty_field(info, &["url", "prompt", "mcp_tool", "target"])
                 {
                     targets.push(target);
                 }
@@ -698,13 +712,9 @@ fn extract_injected_context(object: &JsonValue) -> String {
         object,
         &[
             "injectedContext",
-            "injected_context",
             "additionalContext",
+            "injected_context",
             "additional_context",
-            "systemMessage",
-            "system_message",
-            "context",
-            "content",
         ],
     )
     .unwrap_or_default()
@@ -750,18 +760,33 @@ fn derive_hook_event(object: &JsonValue, hook_name: &Option<String>) -> Option<S
 
 fn extract_target_and_type(
     object: &JsonValue,
-) -> (Option<String>, Option<String>, Option<HookType>) {
-    let explicit_type = non_empty_text(object.get("hookType"))
-        .or_else(|| non_empty_text(object.get("hook_type")))
-        .and_then(|name| HookType::parse(&name));
-    let command = non_empty_text(object.get("command"));
+) -> (
+    Option<String>,
+    Option<String>,
+    Option<HookType>,
+    Option<String>,
+) {
+    let explicit_raw =
+        non_empty_text(object.get("hookType")).or_else(|| non_empty_text(object.get("hook_type")));
+    let (explicit_type, unknown_hook_type) = match explicit_raw {
+        Some(name) => match HookType::parse(&name) {
+            Some(parsed) => (Some(parsed), None),
+            None => (None, Some(name)),
+        },
+        None => (None, None),
+    };
+    let command = text_field(object.get("command"));
+    let non_empty_command = command
+        .as_deref()
+        .filter(|text| !text.is_empty())
+        .map(str::to_string);
     let url = non_empty_text(object.get("url"));
     let prompt = non_empty_text(object.get("prompt"));
     let mcp_tool = non_empty_text(object.get("mcp_tool"));
     let generic_target = non_empty_text(object.get("target"));
 
-    let (target, inferred_type) = if let Some(cmd) = &command {
-        (Some(cmd.clone()), None)
+    let (target, inferred_type) = if let Some(cmd) = non_empty_command {
+        (Some(cmd), None)
     } else if let Some(u) = url {
         (Some(u), Some(HookType::Http))
     } else if let Some(p) = prompt {
@@ -773,7 +798,12 @@ fn extract_target_and_type(
     } else {
         (None, None)
     };
-    (command, target, explicit_type.or(inferred_type))
+    let final_hook_type = if unknown_hook_type.is_some() {
+        None
+    } else {
+        explicit_type.or(inferred_type)
+    };
+    (command, target, final_hook_type, unknown_hook_type)
 }
 
 fn parse_lifecycle_record(
@@ -848,27 +878,86 @@ fn parse_lifecycle_record(
         lifecycle_event: Some(event_name.to_string()),
         subject_value,
         hook_type: None,
+        unknown_hook_type: None,
         target: None,
         injected_context,
         from_progress: false,
     })
 }
 
-type DedupKey = (Option<String>, Option<String>, String);
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum DedupTimestamp {
+    Instant(i128),
+    Raw(Option<String>),
+}
 
-fn dedup_key_of(record: &TraceRecordV2) -> Option<DedupKey> {
-    let target = record
-        .effective_target()
-        .or(record.base.hook_name.as_deref())
-        .unwrap_or("");
-    if target.is_empty() {
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum DedupHandlerType {
+    Unspecified,
+    Known(HookType),
+    Unknown(String),
+}
+
+impl DedupHandlerType {
+    fn from_record(record: &TraceRecordV2) -> Self {
+        if let Some(unknown) = &record.unknown_hook_type {
+            DedupHandlerType::Unknown(unknown.clone())
+        } else if let Some(known) = record.hook_type {
+            DedupHandlerType::Known(known)
+        } else {
+            DedupHandlerType::Unspecified
+        }
+    }
+
+    fn compatible_with(&self, other: &Self) -> bool {
+        match (self, other) {
+            (DedupHandlerType::Unknown(left), DedupHandlerType::Unknown(right)) => left == right,
+            (DedupHandlerType::Unknown(_), _) | (_, DedupHandlerType::Unknown(_)) => false,
+            (DedupHandlerType::Unspecified, _) | (_, DedupHandlerType::Unspecified) => true,
+            (left, right) => left == right,
+        }
+    }
+}
+
+type DedupBaseKey = (DedupTimestamp, Option<String>, String);
+
+fn normalize_dedup_timestamp(ts: &Option<String>) -> DedupTimestamp {
+    match ts.as_deref() {
+        Some(text) => match parse_instant(text) {
+            Some(micros) => DedupTimestamp::Instant(micros),
+            None => DedupTimestamp::Raw(Some(text.to_string())),
+        },
+        None => DedupTimestamp::Raw(None),
+    }
+}
+
+fn normalize_dedup_target(record: &TraceRecordV2) -> Option<String> {
+    if let Some(target) = record.effective_target() {
+        return Some(target.to_string());
+    }
+    let name = record.base.hook_name.as_deref()?;
+    if name.is_empty() {
         return None;
     }
-    Some((
-        record.base.timestamp.clone(),
+    if let Some(event) = record.base.hook_event.as_deref() {
+        let prefix = format!("{event}:");
+        if let Some(stripped) = name.strip_prefix(&prefix) {
+            if !stripped.is_empty() {
+                return Some(stripped.to_string());
+            }
+        }
+    }
+    Some(name.to_string())
+}
+
+fn dedup_parts_of(record: &TraceRecordV2) -> Option<(DedupBaseKey, DedupHandlerType)> {
+    let target = normalize_dedup_target(record)?;
+    let base_key = (
+        normalize_dedup_timestamp(&record.base.timestamp),
         record.base.hook_event.clone(),
-        target.to_string(),
-    ))
+        target,
+    );
+    Some((base_key, DedupHandlerType::from_record(record)))
 }
 
 /// Build v2 trace records from one session file text, supporting all
@@ -880,8 +969,9 @@ pub fn parse_session_v2_text(
     file_index: i64,
 ) -> Result<Vec<TraceRecordV2>, HookdoctorError> {
     let mut records: Vec<TraceRecordV2> = Vec::new();
-    let mut seen_attachments: HashSet<DedupKey> = HashSet::new();
-    let mut progress_indices: HashMap<DedupKey, usize> = HashMap::new();
+    let mut seen_attachments: HashMap<DedupBaseKey, Vec<DedupHandlerType>> = HashMap::new();
+    let mut pending_progress: HashMap<DedupBaseKey, Vec<(DedupHandlerType, usize)>> =
+        HashMap::new();
 
     for (offset, raw) in py_splitlines(text).iter().enumerate() {
         let line_number = (offset + 1) as i64;
@@ -1053,7 +1143,8 @@ pub fn parse_session_v2_text(
                 let attachment = attachment.expect("attachment object stands");
                 let hook_name = text_field(attachment.get("hookName"));
                 let hook_event = derive_hook_event(attachment, &hook_name);
-                let (command, target, hook_type) = extract_target_and_type(attachment);
+                let (command, target, hook_type, unknown_hook_type) =
+                    extract_target_and_type(attachment);
                 let mut base = TraceRecordV2::new_base(
                     "hook_run",
                     timestamp,
@@ -1080,16 +1171,30 @@ pub fn parse_session_v2_text(
                     lifecycle_event: None,
                     subject_value: None,
                     hook_type,
+                    unknown_hook_type,
                     target,
                     injected_context,
                     from_progress: false,
                 };
-                if let Some(key) = dedup_key_of(&record) {
-                    if let Some(existing_index) = progress_indices.remove(&key) {
+                if let Some((base_key, handler_type)) = dedup_parts_of(&record) {
+                    let replaced_index = pending_progress.get_mut(&base_key).and_then(|entries| {
+                        let match_pos = entries
+                            .iter()
+                            .position(|(pending_type, _)| *pending_type == handler_type)
+                            .or_else(|| {
+                                entries.iter().position(|(pending_type, _)| {
+                                    pending_type.compatible_with(&handler_type)
+                                })
+                            });
+                        match_pos.map(|pos| entries.remove(pos).1)
+                    });
+                    seen_attachments
+                        .entry(base_key)
+                        .or_default()
+                        .push(handler_type);
+                    if let Some(existing_index) = replaced_index {
                         records[existing_index] = record;
-                        seen_attachments.insert(key);
                     } else {
-                        seen_attachments.insert(key);
                         records.push(record);
                     }
                 } else {
@@ -1116,7 +1221,7 @@ pub fn parse_session_v2_text(
                 let data = data.expect("progress data object stands");
                 let hook_name = text_field(data.get("hookName"));
                 let hook_event = derive_hook_event(data, &hook_name);
-                let (command, target, hook_type) = extract_target_and_type(data);
+                let (command, target, hook_type, unknown_hook_type) = extract_target_and_type(data);
                 let mut base = TraceRecordV2::new_base(
                     "hook_run",
                     timestamp,
@@ -1151,13 +1256,26 @@ pub fn parse_session_v2_text(
                     lifecycle_event: None,
                     subject_value: None,
                     hook_type,
+                    unknown_hook_type,
                     target,
                     injected_context,
                     from_progress: true,
                 };
-                if let Some(key) = dedup_key_of(&record) {
-                    if !seen_attachments.contains(&key) && !progress_indices.contains_key(&key) {
-                        progress_indices.insert(key, records.len());
+                if let Some((base_key, handler_type)) = dedup_parts_of(&record) {
+                    let already_attached = seen_attachments.get(&base_key).is_some_and(|types| {
+                        types.iter().any(|seen| seen.compatible_with(&handler_type))
+                    });
+                    let already_pending = pending_progress.get(&base_key).is_some_and(|entries| {
+                        entries
+                            .iter()
+                            .any(|(pending, _)| pending.compatible_with(&handler_type))
+                    });
+                    if !already_attached && !already_pending {
+                        let index = records.len();
+                        pending_progress
+                            .entry(base_key)
+                            .or_default()
+                            .push((handler_type, index));
                         records.push(record);
                     }
                 } else {
@@ -1253,23 +1371,37 @@ fn in_window_v2(record: &TraceRecordV2, start: Option<i128>, end: Option<i128>) 
 }
 
 fn deduplicate_progress_slice(records: &[TraceRecordV2]) -> Vec<TraceRecordV2> {
-    let mut attachment_keys: HashSet<(i64, DedupKey)> = HashSet::new();
+    let mut attachment_types: HashMap<(i64, DedupBaseKey), Vec<DedupHandlerType>> = HashMap::new();
     for record in records {
         if record.base.kind == "hook_run" && !record.from_progress {
-            if let Some(key) = dedup_key_of(record) {
-                attachment_keys.insert((record.base.file_index, key));
+            if let Some((base_key, handler_type)) = dedup_parts_of(record) {
+                attachment_types
+                    .entry((record.base.file_index, base_key))
+                    .or_default()
+                    .push(handler_type);
             }
         }
     }
-    let mut seen_progress: HashSet<(i64, DedupKey)> = HashSet::new();
+    let mut seen_progress: HashMap<(i64, DedupBaseKey), Vec<DedupHandlerType>> = HashMap::new();
     let mut out = Vec::with_capacity(records.len());
     for record in records {
         if record.base.kind == "hook_run" && record.from_progress {
-            if let Some(key) = dedup_key_of(record) {
-                let scoped = (record.base.file_index, key);
-                if attachment_keys.contains(&scoped) || !seen_progress.insert(scoped) {
+            if let Some((base_key, handler_type)) = dedup_parts_of(record) {
+                let scoped = (record.base.file_index, base_key);
+                let has_attachment = attachment_types.get(&scoped).is_some_and(|types| {
+                    types.iter().any(|seen| seen.compatible_with(&handler_type))
+                });
+                if has_attachment {
                     continue;
                 }
+                let seen_types = seen_progress.entry(scoped).or_default();
+                if seen_types
+                    .iter()
+                    .any(|seen| seen.compatible_with(&handler_type))
+                {
+                    continue;
+                }
+                seen_types.push(handler_type);
             }
         }
         out.push(record.clone());
@@ -1357,11 +1489,19 @@ fn name_form_agrees_v2(hook: &HookEntryV2, name: &Option<String>) -> Option<bool
     Some(false)
 }
 
+fn hook_type_compatible_v2(hook: &HookEntryV2, record: &TraceRecordV2) -> bool {
+    if record.unknown_hook_type.is_some() {
+        return false;
+    }
+    match record.hook_type {
+        Some(record_type) => record_type == hook.hook_type,
+        None => true,
+    }
+}
+
 fn run_identifies_v2(hook: &HookEntryV2, record: &TraceRecordV2) -> bool {
-    if let Some(record_type) = record.hook_type {
-        if record_type != hook.hook_type {
-            return false;
-        }
+    if !hook_type_compatible_v2(hook, record) {
+        return false;
     }
     let mut verdicts: Vec<bool> = Vec::new();
     if let Some(target) = record.effective_target() {
@@ -1398,7 +1538,13 @@ struct SubjectV2 {
     outcome_index: Option<usize>,
 }
 
-fn build_subjects_v2(records: &[TraceRecordV2], hooks: &[HookEntryV2]) -> Vec<SubjectV2> {
+fn build_subjects_v2(
+    records: &[TraceRecordV2],
+    hooks: &[HookEntryV2],
+    v1_compatible: bool,
+) -> Vec<SubjectV2> {
+    let split_post_tool_failure =
+        !v1_compatible || hooks.iter().any(|hook| hook.event == "PostToolUseFailure");
     let mut outcome_queues: HashMap<Option<String>, Vec<usize>> = HashMap::new();
     for (index, record) in records.iter().enumerate() {
         if record.base.kind == "tool_outcome" {
@@ -1426,7 +1572,7 @@ fn build_subjects_v2(records: &[TraceRecordV2], hooks: &[HookEntryV2]) -> Vec<Su
                     outcome_index,
                 });
                 if let Some(outcome) = outcome_index {
-                    let event = if records[outcome].base.is_error {
+                    let event = if split_post_tool_failure && records[outcome].base.is_error {
                         "PostToolUseFailure"
                     } else {
                         "PostToolUse"
@@ -1689,22 +1835,24 @@ fn unconfigured_runs_v2(
             }
             let jointly_identified = hooks.iter().any(|hook| run_identifies_v2(hook, record));
             let target_identifies = has_target
-                && hooks
-                    .iter()
-                    .any(|hook| effective_target == Some(hook.target.as_str()));
-            let name_identifies = hooks
-                .iter()
-                .any(|hook| name_form_agrees_v2(hook, &record.base.hook_name) == Some(true));
+                && hooks.iter().any(|hook| {
+                    hook_type_compatible_v2(hook, record)
+                        && effective_target == Some(hook.target.as_str())
+                });
+            let name_identifies = hooks.iter().any(|hook| {
+                hook_type_compatible_v2(hook, record)
+                    && name_form_agrees_v2(hook, &record.base.hook_name) == Some(true)
+            });
             if jointly_identified || (target_identifies && name_identifies) {
                 continue;
             }
+            let reported_command = effective_target
+                .map(str::to_string)
+                .or_else(|| record.base.command.clone());
             runs.push(JsonValue::object(vec![
                 ("event", JsonValue::optional_text(&record.base.hook_event)),
                 ("kind", JsonValue::text("hook_run")),
-                (
-                    "command",
-                    JsonValue::optional_text(&effective_target.map(str::to_string)),
-                ),
+                ("command", JsonValue::optional_text(&reported_command)),
                 ("name", JsonValue::optional_text(&record.base.hook_name)),
                 (
                     "timestamp",
@@ -1782,7 +1930,8 @@ pub fn examine_hooks_v2(
         .cloned()
         .collect();
     let windowed = deduplicate_progress_slice(&filtered);
-    let subjects = build_subjects_v2(&windowed, hooks);
+    let v1_compatible = is_v1_compatible(hooks, static_findings);
+    let subjects = build_subjects_v2(&windowed, hooks, v1_compatible);
 
     let source_of = |record: &TraceRecordV2| -> Option<String> {
         let index = record.base.file_index;
@@ -1936,9 +2085,18 @@ fn is_v1_compatible(hooks: &[HookEntryV2], static_findings: &[StaticFinding]) ->
 fn is_v1_pure_domain(hooks: &[HookEntryV2], records: &[TraceRecordV2]) -> bool {
     let hooks_v1 = hooks
         .iter()
-        .all(|hook| V1_EVENTS.contains(&hook.event.as_str()));
+        .all(|hook| !V2_MODERN_EVENTS.contains(&hook.event.as_str()));
     let records_v1 = records.iter().all(|record| {
-        record.lifecycle_event.is_none() && !record.from_progress && record.hook_type.is_none()
+        record.lifecycle_event.is_none()
+            && !record.from_progress
+            && matches!(record.hook_type, None | Some(HookType::Command))
+            && record.unknown_hook_type.is_none()
+            && record.target.as_deref()
+                == record
+                    .base
+                    .command
+                    .as_deref()
+                    .filter(|text| !text.is_empty())
     });
     hooks_v1 && records_v1
 }
