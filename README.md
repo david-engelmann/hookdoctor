@@ -13,7 +13,7 @@ From a fresh clone, one command examines the bundled synthetic settings and sess
 ```
 git clone https://github.com/david-engelmann/hookdoctor.git
 cd hookdoctor
-cargo run -q -- --config examples/synthetic-settings.json --session examples/synthetic-session.jsonl --output target/report.json --report target/report.md
+cargo run -q --bin hookdoctor -- --config examples/synthetic-settings.json --session examples/synthetic-session.jsonl --output target/report.json --report target/report.md
 grep -E '^(### |Class )' target/report.md
 cmp target/report.json examples/hookdoctor-report.json && cmp target/report.md examples/hookdoctor-report.md && echo "both reports match the committed examples"
 ```
@@ -54,6 +54,7 @@ The output is the same on every run. Add --evidence PATH to the same command to 
 
 - [CONTRACT.md](CONTRACT.md) states every obligation the tool holds.
 - [examples/](examples) holds the synthetic settings and session fixtures and the two reports the run above reproduces.
+- [crates/codepoint_scan](crates/codepoint_scan) is the workspace scanner CI runs with cargo run -p codepoint_scan to keep em and en dashes out of tracked text.
 - [AGENTS.md](AGENTS.md) is the operating discipline for work on this repo.
 
 ## Status
