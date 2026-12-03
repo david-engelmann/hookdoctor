@@ -8,6 +8,7 @@ pub mod errors;
 pub mod examine;
 pub mod ingest;
 pub mod jsonvalue;
+pub mod lint;
 pub mod reader;
 pub mod regexlite;
 pub mod render;
