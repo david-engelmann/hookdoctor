@@ -12,34 +12,58 @@ use crate::regexlite;
 /// One configured hook entry flattened from its matcher group.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HookConfig {
+    /// The identifier of the entry, its event, its matcher group index and its entry index joined by colons, as in PreToolUse:0:0.
     pub id: String,
+    /// The hook event the entry is configured under, as in PreToolUse or Stop.
     pub event: String,
+    /// The matcher of the group the entry stands in, absent when the group names none.
     pub matcher: Option<String>,
+    /// The type the entry names, command when the entry names no type.
     pub hook_type: String,
+    /// The command text the entry runs.
     pub command: String,
 }
 
 /// One dated record built from one piece of a session line.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TraceRecord {
+    /// The record kind, one of tool_call, tool_outcome, prompt, hook_run, stop, or other.
     pub kind: String,
+    /// The timestamp text of the session line, when it carries one.
     pub timestamp: Option<String>,
+    /// The session identifier of the session line, when it carries one.
     pub session: Option<String>,
+    /// The position of the session file among the session files supplied, counting from 0.
     pub file_index: i64,
+    /// The line number of the record within its session file, counting from 1.
     pub line: i64,
+    /// The tool name of a tool_call record.
     pub tool_name: Option<String>,
+    /// The tool call identifier of a tool_call, tool_outcome, or hook_run record.
     pub call_id: Option<String>,
+    /// Whether a tool_outcome record is marked as an error.
     pub is_error: bool,
+    /// The outcome text of a tool_outcome record, or the prompt text of a prompt record.
     pub text: String,
+    /// The hook name a hook_run record carries.
     pub hook_name: Option<String>,
+    /// The hook event a hook_run record carries, or derives from the hook name when the event is absent.
     pub hook_event: Option<String>,
+    /// The command text a hook_run record carries.
     pub command: Option<String>,
+    /// The content text a hook_run record carries, empty when absent.
     pub content: String,
+    /// The standard output text a hook_run record carries, empty when absent.
     pub stdout: String,
+    /// The exit code digits a hook_run record carries, when it carries an integer.
     pub exit_code: Option<String>,
+    /// The attachment type a hook_run record was read from.
     pub attachment_type: Option<String>,
+    /// The hook commands a stop record lists.
     pub commands: Vec<String>,
+    /// Whether a stop record reports that a hook prevented continuation.
     pub prevented_continuation: bool,
+    /// Whether a stop record reports hook output.
     pub has_output: bool,
 }
 

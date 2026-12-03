@@ -21,13 +21,21 @@ pub const PYTHON_INT_DIGITS: usize = 4300;
 /// text, sign included, so it renders back digit for digit.
 #[derive(Debug, Clone)]
 pub enum JsonValue {
+    /// The JSON null.
     Null,
+    /// A JSON true or false.
     Bool(bool),
+    /// An integer token that fits in an i64.
     Int(i64),
+    /// An integer token that does not fit in an i64, kept as its exact digit text.
     BigInt(String),
+    /// A number token with a fraction or an exponent, or a NaN, Infinity, or -Infinity token.
     Float(f64),
+    /// A JSON string.
     Text(String),
+    /// A JSON array, in written order.
     List(Vec<JsonValue>),
+    /// A JSON object, its fields in written order.
     Object(Vec<(String, JsonValue)>),
 }
 
@@ -58,6 +66,7 @@ impl Drop for JsonValue {
 }
 
 impl JsonValue {
+    /// The value of the first field named key, when the value is an object.
     pub fn get(&self, key: &str) -> Option<&JsonValue> {
         match self {
             JsonValue::Object(pairs) => pairs
@@ -68,6 +77,7 @@ impl JsonValue {
         }
     }
 
+    /// The fields of the value, when it is an object.
     pub fn as_object(&self) -> Option<&Vec<(String, JsonValue)>> {
         match self {
             JsonValue::Object(pairs) => Some(pairs),
@@ -75,6 +85,7 @@ impl JsonValue {
         }
     }
 
+    /// The items of the value, when it is an array.
     pub fn as_list(&self) -> Option<&Vec<JsonValue>> {
         match self {
             JsonValue::List(items) => Some(items),
@@ -82,6 +93,7 @@ impl JsonValue {
         }
     }
 
+    /// The text of the value, when it is a string.
     pub fn as_text(&self) -> Option<&str> {
         match self {
             JsonValue::Text(text) => Some(text),
@@ -89,10 +101,12 @@ impl JsonValue {
         }
     }
 
+    /// Whether the value is an object.
     pub fn is_object(&self) -> bool {
         matches!(self, JsonValue::Object(_))
     }
 
+    /// Build an object from key and value pairs, in the order given.
     pub fn object(pairs: Vec<(&str, JsonValue)>) -> JsonValue {
         JsonValue::Object(
             pairs
@@ -102,10 +116,12 @@ impl JsonValue {
         )
     }
 
+    /// Build a string value.
     pub fn text(value: impl Into<String>) -> JsonValue {
         JsonValue::Text(value.into())
     }
 
+    /// Build a string value from present text, or null when the text is absent.
     pub fn optional_text(value: &Option<String>) -> JsonValue {
         match value {
             Some(text) => JsonValue::Text(text.clone()),

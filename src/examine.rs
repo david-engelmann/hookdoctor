@@ -10,7 +10,9 @@ use crate::jsonvalue::JsonValue;
 use crate::reader::parse_output_text;
 use crate::regexlite::{self, is_word_char};
 
+/// The format name of the JSON examination report.
 pub const REPORT_FORMAT: &str = "hookdoctor-report/1";
+/// The format name of the evidence document.
 pub const EVIDENCE_FORMAT: &str = "hookdoctor-evidence/1";
 
 const CLASS_FIRING: &str = "firing";
