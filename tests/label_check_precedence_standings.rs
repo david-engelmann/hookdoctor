@@ -17,7 +17,10 @@
 //! the landed code, this slice moving no
 //! production code.
 
-use std::ffi::{OsStr, OsString};
+#[cfg(unix)]
+use std::ffi::OsStr;
+use std::ffi::OsString;
+#[cfg(unix)]
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -33,20 +36,27 @@ const SESSION: &str = "{\"type\":\"assistant\",\"timestamp\":\"2026-01-01T00:00:
     \"sessionId\":\"s1\",\"message\":{\"content\":[{\"type\":\"tool_result\",\
     \"tool_use_id\":\"c1\",\"is_error\":false,\"content\":\"ok\"}]}}\n";
 
+#[cfg(unix)]
 const INVALID: &str = "not json";
 
+#[cfg(unix)]
 const DUP_REPORT: &str = "{\"a\":1,\"a\":2}";
 
+#[cfg(unix)]
 const RAW_WORD: &[u8] = b"lab\xffel";
 
+#[cfg(unix)]
 const RAW_CONFIG_NAME: &[u8] = b"set\xfftings.json";
 
+#[cfg(unix)]
 const RAW_SESSION_NAME: &[u8] = b"sess\xffion.jsonl";
 
 const W_COUNT: &str = "hookdoctor error: session labels do not match the session files\n";
 
+#[cfg(unix)]
 const W_CONFIG: &str = "hookdoctor error: the configuration label is not UTF-8 text\n";
 
+#[cfg(unix)]
 const W_SESSION: &str = "hookdoctor error: a session label is not UTF-8 text\n";
 
 const W_REPORT_READ: &str = "hookdoctor error: the report could not be read\n";
@@ -114,6 +124,7 @@ fn txt(text: &str) -> OsString {
 /// One argument standing as the raw bytes given, a
 /// word or a path the shell could hand the door
 /// carrying a byte that is not UTF-8 text.
+#[cfg(unix)]
 fn raw(bytes: &[u8]) -> OsString {
     OsString::from_vec(bytes.to_vec())
 }
@@ -126,6 +137,7 @@ fn named(dir: &Path, name: &str) -> OsString {
 
 /// The path of one file of a cell standing as an
 /// argument in a name carrying a raw byte.
+#[cfg(unix)]
 fn named_raw(dir: &Path, name: &[u8]) -> OsString {
     dir.join(OsStr::from_bytes(name)).into_os_string()
 }
@@ -134,8 +146,17 @@ fn write_bytes(dir: &Path, name: &str, bytes: &str) {
     std::fs::write(dir.join(name), bytes).expect("a fixture document writes");
 }
 
-fn write_named_raw(dir: &Path, name: &[u8], bytes: &[u8]) {
-    std::fs::write(dir.join(OsStr::from_bytes(name)), bytes).expect("a fixture document writes");
+#[cfg(unix)]
+fn try_write_named_raw(dir: &Path, name: &[u8], bytes: &[u8]) -> bool {
+    match std::fs::write(dir.join(OsStr::from_bytes(name)), bytes) {
+        Ok(()) => true,
+        Err(err) => {
+            if cfg!(target_os = "linux") {
+                panic!("a fixture document writes: {err}");
+            }
+            false
+        }
+    }
 }
 
 fn file_stands(dir: &Path, name: &str) -> bool {
@@ -191,6 +212,7 @@ fn pair_args(dir: &Path) -> Vec<OsString> {
 
 /// The base arguments of a one file call over the
 /// settings and the session file of its cell.
+#[cfg(unix)]
 fn single_args(dir: &Path) -> Vec<OsString> {
     vec![
         txt("--config"),
@@ -248,6 +270,7 @@ fn test_the_session_label_count_refusal_fires_ahead_of_a_missing_checked_documen
     assert_absent(&dir, "checked.bin");
 }
 
+#[cfg(unix)]
 #[test]
 fn test_a_configuration_label_word_carrying_a_raw_byte_fires_ahead_of_a_missing_checked_document_at_every_check_mode(
 ) {
@@ -300,6 +323,7 @@ fn test_a_configuration_label_word_carrying_a_raw_byte_fires_ahead_of_a_missing_
     assert_absent(&dir, "checked.bin");
 }
 
+#[cfg(unix)]
 #[test]
 fn test_a_session_label_word_carrying_a_raw_byte_fires_ahead_of_a_checked_document_that_does_not_stand_valid_and_ahead_of_a_missing_markdown_document(
 ) {
@@ -358,6 +382,7 @@ fn test_a_session_label_word_carrying_a_raw_byte_fires_ahead_of_a_checked_docume
     assert_absent(&dir, "checked.md");
 }
 
+#[cfg(unix)]
 #[test]
 fn test_a_file_name_carrying_a_raw_byte_at_a_fallback_seat_fires_ahead_of_a_missing_checked_document(
 ) {
@@ -368,7 +393,9 @@ fn test_a_file_name_carrying_a_raw_byte_at_a_fallback_seat_fires_ahead_of_a_miss
     // label stands, the fallback seat of the
     // resolution reading the name the path carries.
     let (_guard, dir) = fresh_cell("p4-config-name");
-    write_named_raw(&dir, RAW_CONFIG_NAME, SETTINGS.as_bytes());
+    if !try_write_named_raw(&dir, RAW_CONFIG_NAME, SETTINGS.as_bytes()) {
+        return;
+    }
     write_bytes(&dir, "session.jsonl", SESSION);
     let args = vec![
         txt("--config"),
@@ -388,7 +415,9 @@ fn test_a_file_name_carrying_a_raw_byte_at_a_fallback_seat_fires_ahead_of_a_miss
     // back to that name, the empty label and the
     // absent label sharing the one fallback seat.
     let (_guard, dir) = fresh_cell("p4-config-name-empty");
-    write_named_raw(&dir, RAW_CONFIG_NAME, SETTINGS.as_bytes());
+    if !try_write_named_raw(&dir, RAW_CONFIG_NAME, SETTINGS.as_bytes()) {
+        return;
+    }
     write_bytes(&dir, "session.jsonl", SESSION);
     let args = vec![
         txt("--config"),
@@ -411,7 +440,9 @@ fn test_a_file_name_carrying_a_raw_byte_at_a_fallback_seat_fires_ahead_of_a_miss
     // its session path at that seat.
     let (_guard, dir) = fresh_cell("p4-session-name");
     write_bytes(&dir, "settings.json", SETTINGS);
-    write_named_raw(&dir, RAW_SESSION_NAME, SESSION.as_bytes());
+    if !try_write_named_raw(&dir, RAW_SESSION_NAME, SESSION.as_bytes()) {
+        return;
+    }
     let args = vec![
         txt("--config"),
         named(&dir, "settings.json"),
@@ -469,14 +500,17 @@ fn test_the_label_gate_fires_ahead_of_the_comparison_and_the_checked_document_st
     // comparison of a genuine staged evidence
     // document, at the mode where no label of the
     // call stands in the document compared.
-    let mut args = pair_args(&dir);
-    args.push(txt("--config-label"));
-    args.push(raw(RAW_WORD));
-    args.push(txt("--check-evidence"));
-    args.push(named(&dir, "evidence.json"));
-    let answer = run_at(&dir, &args);
-    assert_refusal(&answer, W_CONFIG);
-    assert_unmoved(&dir, "evidence.json", &evidence_before);
+    #[cfg(unix)]
+    {
+        let mut args = pair_args(&dir);
+        args.push(txt("--config-label"));
+        args.push(raw(RAW_WORD));
+        args.push(txt("--check-evidence"));
+        args.push(named(&dir, "evidence.json"));
+        let answer = run_at(&dir, &args);
+        assert_refusal(&answer, W_CONFIG);
+        assert_unmoved(&dir, "evidence.json", &evidence_before);
+    }
     // The reading control cell. Where the gate
     // stands whole a missing checked report refuses
     // under its could not be read wording, the

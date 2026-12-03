@@ -126,9 +126,7 @@ fn miss_text(miss: &JsonValue, field: &str) -> Option<String> {
     }
 }
 
-fn miss_shape(
-    miss: &JsonValue,
-) -> (
+type MissShape = (
     String,
     String,
     String,
@@ -136,7 +134,9 @@ fn miss_shape(
     Option<String>,
     Option<String>,
     i64,
-) {
+);
+
+fn miss_shape(miss: &JsonValue) -> MissShape {
     let line = match miss.get("line") {
         Some(JsonValue::Int(value)) => *value,
         _ => panic!("the miss carries its line"),
@@ -152,17 +152,7 @@ fn miss_shape(
     )
 }
 
-fn shapes(
-    misses: &[JsonValue],
-) -> Vec<(
-    String,
-    String,
-    String,
-    Option<String>,
-    Option<String>,
-    Option<String>,
-    i64,
-)> {
+fn shapes(misses: &[JsonValue]) -> Vec<MissShape> {
     misses.iter().map(miss_shape).collect()
 }
 
@@ -174,15 +164,7 @@ fn shape(
     stamp: &str,
     source: &str,
     line: i64,
-) -> (
-    String,
-    String,
-    String,
-    Option<String>,
-    Option<String>,
-    Option<String>,
-    i64,
-) {
+) -> MissShape {
     (
         hook_id.to_string(),
         reason.to_string(),
@@ -686,15 +668,7 @@ fn test_the_collapse_leaves_the_entries_and_the_miss_content_standing_one_entry_
 
     let mut population = shapes(&near_misses(&hooks, &records, &sources));
     population.sort();
-    let mut union: Vec<(
-        String,
-        String,
-        String,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-        i64,
-    )> = Vec::new();
+    let mut union: Vec<MissShape> = Vec::new();
     for handed in &hooks {
         let solo_misses = near_misses(std::slice::from_ref(handed), &records, &sources);
         union.extend(shapes(&solo_misses));
@@ -873,7 +847,7 @@ fn test_the_configuration_reading_builds_its_identifiers_pairwise_distinct_in_do
 ) {
     let text = "{\"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"command\": \"a.sh\"}, {\"command\": \"b.sh\"}]}, {\"matcher\": \"Edit\", \"hooks\": [{\"command\": \"c.sh\"}]}], \"PostToolUse\": [{\"hooks\": [{\"command\": \"d.sh\"}]}]}}";
     let document = parse_json(text).expect("the document parses");
-    let built = parse_config(&document).ok().expect("the reading stands");
+    let built = parse_config(&document).expect("the reading stands");
     let ids: Vec<String> = built
         .iter()
         .map(|hook_built| hook_built.id.clone())

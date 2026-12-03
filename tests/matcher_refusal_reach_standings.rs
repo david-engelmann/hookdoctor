@@ -95,7 +95,7 @@ fn test_a_hook_whose_matcher_is_not_a_valid_pattern_refuses_at_the_counting_seat
     // and the examination refuses in the matcher wording.
     let h = hook("PostToolUse", BAD, "guard.sh");
     let err = examine_hooks(
-        &[h.clone()],
+        std::slice::from_ref(&h),
         &[call("Bash", "c1", 1), outcome("c1", 2)],
         None,
         None,
@@ -135,12 +135,13 @@ fn test_a_silent_hook_whose_matcher_is_not_a_valid_pattern_refuses_nothing_where
     // builds whole with the hook silent and no miss.
     let h = hook("PostToolUse", BAD, "guard.sh");
     let standing = run_record("PreToolUse", "guard.sh", 1);
-    let (entries, misses) = examine_hooks(&[h.clone()], &[standing], None, None, &[]).unwrap();
+    let (entries, misses) =
+        examine_hooks(std::slice::from_ref(&h), &[standing], None, None, &[]).unwrap();
     assert_eq!(class_of(&entries, "PostToolUse:0:0"), "silent");
     assert!(misses.is_empty());
     // An empty trace carries no subject at any seat, and
     // the hook builds whole standing silent with no miss.
-    let (entries, misses) = examine_hooks(&[h.clone()], &[], None, None, &[]).unwrap();
+    let (entries, misses) = examine_hooks(std::slice::from_ref(&h), &[], None, None, &[]).unwrap();
     assert_eq!(class_of(&entries, "PostToolUse:0:0"), "silent");
     assert!(misses.is_empty());
     // A prompt subject stands under no paired event and
@@ -176,8 +177,14 @@ fn test_a_hook_that_ran_on_a_run_record_of_its_own_event_takes_no_near_miss_walk
     // effect in the built report.
     let h = hook("PostToolUse", BAD, "guard.sh");
     let ran = run_record("PostToolUse", "guard.sh", 1);
-    let (entries, misses) =
-        examine_hooks(&[h.clone()], &[ran, call("Bash", "c1", 2)], None, None, &[]).unwrap();
+    let (entries, misses) = examine_hooks(
+        std::slice::from_ref(&h),
+        &[ran, call("Bash", "c1", 2)],
+        None,
+        None,
+        &[],
+    )
+    .unwrap();
     assert_eq!(
         class_of(&entries, "PostToolUse:0:0"),
         "firing-without-effect"
@@ -211,8 +218,14 @@ fn test_at_the_paired_seat_a_plain_matcher_reads_by_equality_and_a_valid_pattern
     // seat, the paired miss standing where the pattern
     // matches the tool name.
     let h = hook("PostToolUse", Some("Ba.*"), "guard.sh");
-    let (_, misses) =
-        examine_hooks(&[h.clone()], &[call("Bash", "c1", 1)], None, None, &[]).unwrap();
+    let (_, misses) = examine_hooks(
+        std::slice::from_ref(&h),
+        &[call("Bash", "c1", 1)],
+        None,
+        None,
+        &[],
+    )
+    .unwrap();
     assert_eq!(misses.len(), 1);
     assert_eq!(
         misses[0].get("reason").and_then(JsonValue::as_text),

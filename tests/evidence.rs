@@ -188,10 +188,10 @@ fn tamper_first_verdict(
         .and_then(JsonValue::as_list)
         .expect("the verdicts stand as a list")
         .clone();
-    let JsonValue::Object(pairs) = verdicts[0].clone() else {
+    let JsonValue::Object(ref pairs) = verdicts[0] else {
         panic!("the verdict stands as an object");
     };
-    let mut all = vec![JsonValue::Object(change(pairs))];
+    let mut all = vec![JsonValue::Object(change(pairs.clone()))];
     all.extend(verdicts.into_iter().skip(1));
     JsonValue::object(vec![
         ("format", JsonValue::text("hookdoctor-evidence/1")),

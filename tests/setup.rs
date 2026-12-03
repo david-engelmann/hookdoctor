@@ -48,3 +48,53 @@ fn test_agents_template_and_annex() {
     assert!(annex.contains("The local gate is cargo test"));
     assert!(annex.contains("closed round count stands in the README and moves only at a closure"));
 }
+
+#[test]
+fn test_workspace_carries_unpublished_codepoint_scan_with_zero_runtime_dependencies() {
+    let root_manifest = read("Cargo.toml");
+    assert!(root_manifest.contains("[workspace]"));
+    assert!(root_manifest.contains("members = [\".\", \"crates/codepoint_scan\"]"));
+    assert!(root_manifest.contains("default-members = [\".\", \"crates/codepoint_scan\"]"));
+    assert!(root_manifest.contains("version = \"0.1.0\""));
+    let deps_section = root_manifest
+        .split("[dependencies]")
+        .nth(1)
+        .expect("root manifest carries dependencies section")
+        .split("\n[")
+        .next()
+        .unwrap_or("");
+    let runtime_deps: Vec<&str> = deps_section
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect();
+    assert!(
+        runtime_deps.is_empty(),
+        "root hookdoctor keeps zero runtime dependencies: {runtime_deps:?}"
+    );
+
+    let scanner_manifest = read("crates/codepoint_scan/Cargo.toml");
+    assert!(scanner_manifest.contains("name = \"codepoint_scan\""));
+    assert!(scanner_manifest.contains("publish = false"));
+    assert!(scanner_manifest.contains("rust-version = \"1.87\""));
+    assert!(
+        !scanner_manifest.contains("[dependencies]"),
+        "codepoint_scan carries zero external dependencies"
+    );
+}
+
+#[test]
+fn test_ci_workflow_hardens_permissions_and_runs_multi_os_and_msrv_gates() {
+    let ci = read(".github/workflows/ci.yml");
+    assert!(ci.contains("permissions:\n  contents: read"));
+    assert!(ci.contains("persist-credentials: false"));
+    assert!(ci.contains("rust:\n    runs-on: ubuntu-latest"));
+    assert!(ci.contains("cargo fmt --all -- --check"));
+    assert!(ci.contains("cargo clippy --workspace --all-targets -- -D warnings"));
+    assert!(ci.contains("cargo test --workspace"));
+    assert!(ci.contains("cargo run -p codepoint_scan"));
+    assert!(ci.contains("macos-latest"));
+    assert!(ci.contains("windows-latest"));
+    assert!(ci.contains("msrv:"));
+    assert!(ci.contains("1.87.0"));
+}

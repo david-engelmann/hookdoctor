@@ -114,6 +114,7 @@ fn stderr_text(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
+#[cfg(unix)]
 fn refusal_line(output: &Output) -> String {
     assert_eq!(output.status.code(), Some(2), "the door refuses at exit 2");
     assert!(
@@ -306,6 +307,7 @@ fn test_the_doc_sentence_over_the_validation_error_type_names_the_three_disagree
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn test_a_window_word_carrying_a_byte_that_is_not_utf_8_text_at_the_separator_seat_reads_as_a_timestamp_at_the_start_word_and_at_the_end_word(
 ) {
@@ -368,42 +370,45 @@ fn test_a_window_word_carrying_a_byte_that_is_not_utf_8_text_in_the_fraction_tai
 ) {
     let pin = pin_dir("hookdoctor-gl-fraction");
     let _guard = ScratchDir(pin.clone());
-    let offset_cell = cell_dir(&pin, "offset");
-    let output = run_report(
-        &offset_cell,
-        &[(
-            "--window-start",
-            byte_word(b"2025-12-31T00:00:00.123456\xff+01:00"),
-        )],
-    );
-    assert!(
-        output.status.success(),
-        "the fraction tail run with an offset following succeeds: {}",
-        stderr_text(&output)
-    );
-    let bound = window_bound(&offset_cell, "start").expect("the start bound stands spelled");
-    assert!(
-        bound.contains('\u{FFFD}'),
-        "the spelled bound carries the replacement character in the fraction tail: {bound}"
-    );
-    let zed_cell = cell_dir(&pin, "zed");
-    let output = run_report(
-        &zed_cell,
-        &[(
-            "--window-end",
-            byte_word(b"2027-01-01T00:00:00.123456\xffZ"),
-        )],
-    );
-    assert!(
-        output.status.success(),
-        "the fraction tail run with a trailing zed succeeds: {}",
-        stderr_text(&output)
-    );
-    let bound = window_bound(&zed_cell, "end").expect("the end bound stands spelled");
-    assert!(
-        bound.contains('\u{FFFD}'),
-        "the spelled end bound carries the replacement character in the fraction tail: {bound}"
-    );
+    #[cfg(unix)]
+    {
+        let offset_cell = cell_dir(&pin, "offset");
+        let output = run_report(
+            &offset_cell,
+            &[(
+                "--window-start",
+                byte_word(b"2025-12-31T00:00:00.123456\xff+01:00"),
+            )],
+        );
+        assert!(
+            output.status.success(),
+            "the fraction tail run with an offset following succeeds: {}",
+            stderr_text(&output)
+        );
+        let bound = window_bound(&offset_cell, "start").expect("the start bound stands spelled");
+        assert!(
+            bound.contains('\u{FFFD}'),
+            "the spelled bound carries the replacement character in the fraction tail: {bound}"
+        );
+        let zed_cell = cell_dir(&pin, "zed");
+        let output = run_report(
+            &zed_cell,
+            &[(
+                "--window-end",
+                byte_word(b"2027-01-01T00:00:00.123456\xffZ"),
+            )],
+        );
+        assert!(
+            output.status.success(),
+            "the fraction tail run with a trailing zed succeeds: {}",
+            stderr_text(&output)
+        );
+        let bound = window_bound(&zed_cell, "end").expect("the end bound stands spelled");
+        assert!(
+            bound.contains('\u{FFFD}'),
+            "the spelled end bound carries the replacement character in the fraction tail: {bound}"
+        );
+    }
     let text_cell = cell_dir(&pin, "text");
     let output = run_report(
         &text_cell,
@@ -422,25 +427,28 @@ fn test_a_window_word_carrying_a_byte_that_is_not_utf_8_text_in_the_fraction_tai
         bound.contains('\u{FFFD}'),
         "the spelled bound carries the replacement character standing as text in the fraction tail: {bound}"
     );
-    let truncated_cell = cell_dir(&pin, "truncated");
-    let output = run_report(
-        &truncated_cell,
-        &[(
-            "--window-start",
-            byte_word(b"2025-12-31T00:00:00.123456\xe2\x82+01:00"),
-        )],
-    );
-    assert!(
-        output.status.success(),
-        "the truncated sequence run in the fraction tail with an offset following succeeds: {}",
-        stderr_text(&output)
-    );
-    let bound = window_bound(&truncated_cell, "start").expect("the start bound stands spelled");
-    assert_eq!(
-        bound.matches('\u{FFFD}').count(),
-        1,
-        "the spelled bound carries the replacement character exactly once for the one truncated sequence in the fraction tail: {bound}"
-    );
+    #[cfg(unix)]
+    {
+        let truncated_cell = cell_dir(&pin, "truncated");
+        let output = run_report(
+            &truncated_cell,
+            &[(
+                "--window-start",
+                byte_word(b"2025-12-31T00:00:00.123456\xe2\x82+01:00"),
+            )],
+        );
+        assert!(
+            output.status.success(),
+            "the truncated sequence run in the fraction tail with an offset following succeeds: {}",
+            stderr_text(&output)
+        );
+        let bound = window_bound(&truncated_cell, "start").expect("the start bound stands spelled");
+        assert_eq!(
+            bound.matches('\u{FFFD}').count(),
+            1,
+            "the spelled bound carries the replacement character exactly once for the one truncated sequence in the fraction tail: {bound}"
+        );
+    }
 }
 
 #[test]
@@ -570,6 +578,7 @@ fn test_the_validation_error_stands_raised_at_the_mapping_seat_of_each_validatio
     assert_eq!(error.message(), "the window end is not a timestamp");
 }
 
+#[cfg(unix)]
 #[test]
 fn test_where_a_configuration_label_and_a_session_label_both_carry_a_byte_that_is_not_utf_8_text_the_door_refuses_under_the_configuration_wording_and_each_label_alone_in_its_fault_refuses_in_its_own_wording_and_the_label_count_refusal_stands_ahead_of_both_resolutions(
 ) {

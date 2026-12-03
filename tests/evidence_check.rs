@@ -117,8 +117,8 @@ fn test_check_mode_writes_no_examination_outputs() {
 
 #[test]
 fn test_a_tampered_supplied_document_refuses_in_check_mode() {
-    let document = parse_json(&genuine_evidence_text()).expect("the evidence parses");
-    let JsonValue::Object(mut fields) = document else {
+    let mut document = parse_json(&genuine_evidence_text()).expect("the evidence parses");
+    let JsonValue::Object(ref mut fields) = document else {
         panic!("the evidence is an object");
     };
     for (key, value) in fields.iter_mut() {
@@ -136,7 +136,7 @@ fn test_a_tampered_supplied_document_refuses_in_check_mode() {
             }
         }
     }
-    let tampered = render_json(&JsonValue::Object(fields));
+    let tampered = render_json(&document);
     let (_scratch, settings, session_path, evidence) = standing("tampered", &tampered);
     let output = run_check(&settings, &session_path, &evidence);
     assert_eq!(output.status.code(), Some(2), "the check refuses at exit 2");
