@@ -8,7 +8,7 @@
 //! hookdoctor-evidence/2, and Markdown v2 alongside hookdoctor-lint/1.
 
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 use crate::errors::HookdoctorError;
 use crate::examine::levenshtein;
@@ -226,8 +226,8 @@ impl GeminiHookEntry {
 
 /// One static lint finding emitted under LN-4 and LN-5.
 ///
-/// Reuses `v2::StaticSeverity` directly and converts seamlessly into
-/// `v2::StaticFinding` for v2 reports, evidence, and Markdown.
+/// Reuses StaticSeverity from v2 directly and converts seamlessly into
+/// StaticFinding from v2 for v2 reports, evidence, and Markdown.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LintFinding {
     pub code: String,
@@ -240,7 +240,7 @@ pub struct LintFinding {
 }
 
 impl LintFinding {
-    /// Convert this lint finding into `v2::StaticFinding`.
+    /// Convert this lint finding into a v2 StaticFinding.
     pub fn to_static_finding(&self) -> StaticFinding {
         StaticFinding {
             severity: self.severity,
@@ -277,7 +277,7 @@ impl From<LintFinding> for StaticFinding {
     }
 }
 
-/// Convert a slice of lint findings into `v2::StaticFinding` values
+/// Convert a slice of lint findings into v2 StaticFinding values
 /// preserving deterministic order.
 pub fn to_static_findings(findings: &[LintFinding]) -> Vec<StaticFinding> {
     findings
@@ -320,11 +320,19 @@ fn parse_optional_timeout(entry: &JsonValue) -> Result<Option<f64>, HookdoctorEr
     }
 }
 
-fn parse_optional_matcher(container: &JsonValue) -> Result<Option<String>, HookdoctorError> {
+fn parse_optional_matcher(
+    container: &JsonValue,
+    allow_null: bool,
+) -> Result<Option<String>, HookdoctorError> {
     let matcher = match container.get("matcher") {
-        None | Some(JsonValue::Null) => None,
+        None => None,
+        Some(JsonValue::Null) if allow_null => None,
         Some(JsonValue::Text(text)) => Some(text.clone()),
-        Some(_) => return Err(HookdoctorError::new("a matcher is not a string")),
+        Some(_) => {
+            return Err(HookdoctorError::new(
+                "a hook entry carries a non-string matcher",
+            ));
+        }
     };
     if let Some(pattern) = &matcher {
         if !pattern.is_empty() && pattern != "*" && !regexlite::pattern_compiles(pattern) {
@@ -397,7 +405,7 @@ pub fn parse_cursor_hooks(document: &JsonValue) -> Result<Vec<CursorHookEntry>, 
                     )));
                 }
             };
-            let matcher = parse_optional_matcher(item)?;
+            let matcher = parse_optional_matcher(item, false)?;
             let timeout = parse_optional_timeout(item)?;
             let fail_closed = match item.get("failClosed") {
                 None => None,
@@ -479,7 +487,7 @@ pub fn parse_gemini_hooks(document: &JsonValue) -> Result<Vec<GeminiHookEntry>, 
             if group.as_object().is_none() {
                 return Err(HookdoctorError::new("a matcher group is not an object"));
             }
-            let matcher = parse_optional_matcher(group)?;
+            let matcher = parse_optional_matcher(group, true)?;
             let sequential = match group.get("sequential") {
                 None => None,
                 Some(JsonValue::Bool(flag)) => Some(*flag),
@@ -595,7 +603,7 @@ fn extract_claude_events(document: &JsonValue) -> Result<Vec<LintEventSpec>, Hoo
         let mut group_specs = Vec::new();
         if let Some(groups) = groups_val.as_list() {
             for (group_index, group) in groups.iter().enumerate() {
-                let matcher = parse_optional_matcher(group)?;
+                let matcher = parse_optional_matcher(group, true)?;
                 let mut hook_specs = Vec::new();
                 if let Some(entries) = group.get("hooks").and_then(JsonValue::as_list) {
                     for (entry_index, entry) in entries.iter().enumerate() {
@@ -688,7 +696,7 @@ fn extract_gemini_events(document: &JsonValue) -> Result<Vec<LintEventSpec>, Hoo
         let mut group_specs = Vec::new();
         if let Some(groups) = groups_val.as_list() {
             for (group_index, group) in groups.iter().enumerate() {
-                let matcher = parse_optional_matcher(group)?;
+                let matcher = parse_optional_matcher(group, true)?;
                 let mut hook_specs = Vec::new();
                 if let Some(handlers) = group.get("hooks").and_then(JsonValue::as_list) {
                     for (entry_index, handler) in handlers.iter().enumerate() {
@@ -829,32 +837,41 @@ fn is_env_assignment(token: &str) -> bool {
 }
 
 fn strip_local_script_prefix(token: &str) -> Option<&str> {
-    if let Some(rest) = token.strip_prefix("./") {
-        if !rest.is_empty() {
+    const STRIPPED_PREFIXES: [&str; 14] = [
+        "./",
+        ".\\",
+        "$CLAUDE_PROJECT_DIR/",
+        "$CLAUDE_PROJECT_DIR\\",
+        "${CLAUDE_PROJECT_DIR}/",
+        "${CLAUDE_PROJECT_DIR}\\",
+        "$CURSOR_PROJECT_DIR/",
+        "$CURSOR_PROJECT_DIR\\",
+        "${CURSOR_PROJECT_DIR}/",
+        "${CURSOR_PROJECT_DIR}\\",
+        "$GEMINI_PROJECT_DIR/",
+        "$GEMINI_PROJECT_DIR\\",
+        "${GEMINI_PROJECT_DIR}/",
+        "${GEMINI_PROJECT_DIR}\\",
+    ];
+    for prefix in STRIPPED_PREFIXES {
+        if let Some(rest) = token.strip_prefix(prefix) {
+            if rest.is_empty() {
+                return Some(".");
+            }
             return Some(rest);
         }
-        return None;
     }
-    if token.starts_with("../") || token == ".." {
+    if token.starts_with("../") || token.starts_with("..\\") || token == ".." {
         return Some(token);
     }
     if token.starts_with(".claude/")
+        || token.starts_with(".claude\\")
         || token.starts_with(".cursor/")
+        || token.starts_with(".cursor\\")
         || token.starts_with(".gemini/")
+        || token.starts_with(".gemini\\")
     {
         return Some(token);
-    }
-    if let Some(rest) = token.strip_prefix("$CLAUDE_PROJECT_DIR/") {
-        if !rest.is_empty() {
-            return Some(rest);
-        }
-        return None;
-    }
-    if let Some(rest) = token.strip_prefix("${CLAUDE_PROJECT_DIR}/") {
-        if !rest.is_empty() {
-            return Some(rest);
-        }
-        return None;
     }
     None
 }
@@ -863,8 +880,8 @@ fn command_basename(token: &str) -> Option<&str> {
     if strip_local_script_prefix(token).is_some() {
         return None;
     }
-    if token.contains('/') {
-        token.rsplit('/').next()
+    if token.contains(['/', '\\']) {
+        token.rsplit(['/', '\\']).next()
     } else {
         Some(token)
     }
@@ -876,19 +893,31 @@ struct ExtractedScript {
     used_interpreter: bool,
 }
 
+const MAX_WRAPPER_STEPS: usize = 64;
+
 fn extract_local_script(command: &str) -> Option<ExtractedScript> {
-    let tokens = tokenize_first_command(command);
+    let mut tokens = tokenize_first_command(command);
     if tokens.is_empty() {
         return None;
     }
     let mut idx = 0usize;
     let mut used_interpreter = false;
+    let mut steps = 0usize;
 
     loop {
+        if steps >= MAX_WRAPPER_STEPS {
+            return None;
+        }
+        steps += 1;
+
         while idx < tokens.len() && is_env_assignment(&tokens[idx]) {
             idx += 1;
         }
-        if idx < tokens.len() && command_basename(&tokens[idx]) == Some("env") {
+        if idx >= tokens.len() {
+            return None;
+        }
+
+        if command_basename(&tokens[idx]) == Some("env") {
             idx += 1;
             while idx < tokens.len() {
                 let tok = tokens[idx].as_str();
@@ -896,7 +925,40 @@ fn extract_local_script(command: &str) -> Option<ExtractedScript> {
                     idx += 1;
                     break;
                 }
-                if matches!(tok, "-u" | "-C" | "-S" | "--unset" | "--chdir") {
+                if tok == "-S" || tok == "--split-string" {
+                    if steps >= MAX_WRAPPER_STEPS {
+                        return None;
+                    }
+                    steps += 1;
+                    if idx + 1 < tokens.len() {
+                        let split_arg = tokens[idx + 1].clone();
+                        let spliced = tokenize_first_command(&split_arg);
+                        tokens.splice(idx..idx + 2, spliced);
+                        continue;
+                    }
+                    idx += 1;
+                    continue;
+                }
+                if let Some(split_arg) = tok.strip_prefix("--split-string=") {
+                    if steps >= MAX_WRAPPER_STEPS {
+                        return None;
+                    }
+                    steps += 1;
+                    let spliced = tokenize_first_command(split_arg);
+                    tokens.splice(idx..idx + 1, spliced);
+                    continue;
+                }
+                if tok.starts_with("-S") && tok.len() > 2 {
+                    if steps >= MAX_WRAPPER_STEPS {
+                        return None;
+                    }
+                    steps += 1;
+                    let split_arg = tok[2..].to_string();
+                    let spliced = tokenize_first_command(&split_arg);
+                    tokens.splice(idx..idx + 1, spliced);
+                    continue;
+                }
+                if matches!(tok, "-u" | "-C" | "--unset" | "--chdir") {
                     idx = (idx + 2).min(tokens.len());
                     continue;
                 }
@@ -912,13 +974,7 @@ fn extract_local_script(command: &str) -> Option<ExtractedScript> {
             }
             continue;
         }
-        break;
-    }
 
-    loop {
-        if idx >= tokens.len() {
-            return None;
-        }
         if idx + 1 < tokens.len()
             && command_basename(&tokens[idx]) == Some("uv")
             && tokens[idx + 1] == "run"
@@ -955,6 +1011,7 @@ fn extract_local_script(command: &str) -> Option<ExtractedScript> {
             }
             continue;
         }
+
         if let Some(interp @ ("sh" | "bash" | "python" | "python3" | "node")) =
             command_basename(&tokens[idx])
         {
@@ -966,20 +1023,92 @@ fn extract_local_script(command: &str) -> Option<ExtractedScript> {
                     idx += 1;
                     break;
                 }
-                if (interp == "sh" || interp == "bash") && tok == "-c" {
-                    return None;
+                match interp {
+                    "sh" | "bash" => {
+                        if tok == "-" {
+                            idx += 1;
+                            break;
+                        }
+                        if matches!(tok, "-o" | "+o" | "--rcfile" | "--init-file") {
+                            idx = (idx + 2).min(tokens.len());
+                            continue;
+                        }
+                        if tok.starts_with('-') && !tok.starts_with("--") && tok.len() > 1 {
+                            let flags = &tok[1..];
+                            if flags.contains('c') || flags.contains('s') {
+                                return None;
+                            }
+                            if flags.contains('o') {
+                                idx = (idx + 2).min(tokens.len());
+                                continue;
+                            }
+                            idx += 1;
+                            continue;
+                        }
+                        if tok.starts_with("--") || (tok.starts_with('+') && tok.len() > 1) {
+                            idx += 1;
+                            continue;
+                        }
+                        break;
+                    }
+                    "python" | "python3" => {
+                        if tok == "-" {
+                            return None;
+                        }
+                        if matches!(tok, "-W" | "-X" | "--check-hash-based-pycs") {
+                            idx = (idx + 2).min(tokens.len());
+                            continue;
+                        }
+                        if tok.starts_with('-') && !tok.starts_with("--") && tok.len() > 1 {
+                            let flags = &tok[1..];
+                            if flags.contains('c') || flags.contains('m') {
+                                return None;
+                            }
+                            if flags.ends_with('W') || flags.ends_with('X') {
+                                idx = (idx + 2).min(tokens.len());
+                                continue;
+                            }
+                            idx += 1;
+                            continue;
+                        }
+                        if tok.starts_with("--") {
+                            idx += 1;
+                            continue;
+                        }
+                        break;
+                    }
+                    "node" => {
+                        if matches!(tok, "-e" | "--eval" | "-p" | "--print") {
+                            return None;
+                        }
+                        if matches!(
+                            tok,
+                            "-r" | "--require"
+                                | "--loader"
+                                | "--import"
+                                | "--env-file"
+                                | "-C"
+                                | "--conditions"
+                        ) {
+                            idx = (idx + 2).min(tokens.len());
+                            continue;
+                        }
+                        if tok.starts_with('-') && !tok.starts_with("--") && tok.len() > 1 {
+                            let flags = &tok[1..];
+                            if flags.contains('e') || flags.contains('p') {
+                                return None;
+                            }
+                            idx += 1;
+                            continue;
+                        }
+                        if tok.starts_with('-') {
+                            idx += 1;
+                            continue;
+                        }
+                        break;
+                    }
+                    _ => break,
                 }
-                if (interp == "python" || interp == "python3") && (tok == "-c" || tok == "-m") {
-                    return None;
-                }
-                if interp == "node" && matches!(tok, "-e" | "--eval" | "-p" | "--print") {
-                    return None;
-                }
-                if tok.starts_with('-') {
-                    idx += 1;
-                    continue;
-                }
-                break;
             }
         }
         break;
@@ -999,67 +1128,230 @@ fn extract_local_script(command: &str) -> Option<ExtractedScript> {
 
 enum ScriptResolution {
     Exists(std::fs::Metadata),
+    IsDirectory,
     Missing,
     EscapesRoot,
 }
 
-fn resolve_confined_script(project_root: &Path, relative: &str) -> ScriptResolution {
-    let mut segments: Vec<&str> = Vec::new();
+enum DanglingResolution {
+    InRoot(PathBuf),
+    EscapesRoot,
+    Missing,
+}
+
+const MAX_SYMLINK_DEPTH: usize = 40;
+
+fn is_windows_drive_segment(segment: &str) -> bool {
+    let bytes = segment.as_bytes();
+    #[cfg(windows)]
+    {
+        bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':'
+    }
+    #[cfg(not(windows))]
+    {
+        bytes.len() == 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':'
+    }
+}
+
+fn check_lexical_escape_only(relative: &str) -> ScriptResolution {
+    let mut depth = 0usize;
     for segment in relative.split(['/', '\\']) {
         if segment.is_empty() || segment == "." {
             continue;
         }
         if segment == ".." {
-            if segments.pop().is_none() {
+            if depth == 0 {
                 return ScriptResolution::EscapesRoot;
             }
+            depth -= 1;
             continue;
         }
-        if segments.is_empty() && segment.len() >= 2 && segment.as_bytes()[1] == b':' {
+        if depth == 0 && is_windows_drive_segment(segment) {
             return ScriptResolution::EscapesRoot;
         }
-        segments.push(segment);
+        depth += 1;
     }
-    if segments.is_empty() {
-        return ScriptResolution::Missing;
+    ScriptResolution::Missing
+}
+
+fn resolve_dangling_symlink(
+    canonical_root: &Path,
+    parent_dir: &Path,
+    link_path: &Path,
+    depth: usize,
+) -> DanglingResolution {
+    if depth >= MAX_SYMLINK_DEPTH {
+        return DanglingResolution::Missing;
     }
-    let mut cursor = project_root.to_path_buf();
-    let mut saw_symlink = false;
-    for segment in &segments {
-        cursor.push(segment);
-        match std::fs::symlink_metadata(&cursor) {
-            Ok(meta) => {
-                if meta.file_type().is_symlink() {
-                    saw_symlink = true;
-                    break;
+    let Ok(target) = std::fs::read_link(link_path) else {
+        return DanglingResolution::Missing;
+    };
+
+    if target.is_absolute() {
+        let mut resolved = PathBuf::new();
+        let mut missing = false;
+        for comp in target.components() {
+            match comp {
+                Component::Prefix(prefix) => resolved.push(prefix.as_os_str()),
+                Component::RootDir => resolved.push(Component::RootDir.as_os_str()),
+                Component::CurDir => {}
+                Component::ParentDir => {
+                    resolved.pop();
+                }
+                Component::Normal(seg) => {
+                    resolved.push(seg);
+                    if !missing {
+                        match std::fs::canonicalize(&resolved) {
+                            Ok(canon) => resolved = canon,
+                            Err(_) => missing = true,
+                        }
+                    }
                 }
             }
-            Err(_) => return ScriptResolution::Missing,
+        }
+        if !resolved.starts_with(canonical_root) {
+            return DanglingResolution::EscapesRoot;
+        }
+        return DanglingResolution::InRoot(resolved);
+    }
+
+    let mut resolved = parent_dir.to_path_buf();
+    let mut missing = false;
+    for comp in target.components() {
+        match comp {
+            Component::Prefix(_) | Component::RootDir => {
+                return DanglingResolution::EscapesRoot;
+            }
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if resolved == canonical_root {
+                    return DanglingResolution::EscapesRoot;
+                }
+                resolved.pop();
+            }
+            Component::Normal(seg) => {
+                let next = resolved.join(seg);
+                if missing {
+                    resolved = next;
+                    continue;
+                }
+                match std::fs::symlink_metadata(&next) {
+                    Ok(meta) if meta.file_type().is_symlink() => {
+                        match std::fs::canonicalize(&next) {
+                            Ok(canon) => {
+                                if !canon.starts_with(canonical_root) {
+                                    return DanglingResolution::EscapesRoot;
+                                }
+                                resolved = canon;
+                            }
+                            Err(_) => {
+                                match resolve_dangling_symlink(
+                                    canonical_root,
+                                    &resolved,
+                                    &next,
+                                    depth + 1,
+                                ) {
+                                    DanglingResolution::InRoot(path) => {
+                                        resolved = path;
+                                        missing = true;
+                                    }
+                                    other => return other,
+                                }
+                            }
+                        }
+                    }
+                    Ok(_) => {
+                        resolved = next;
+                    }
+                    Err(_) => {
+                        resolved = next;
+                        missing = true;
+                    }
+                }
+            }
         }
     }
-    let mut target = project_root.to_path_buf();
-    for segment in &segments {
-        target.push(segment);
+    if !resolved.starts_with(canonical_root) {
+        return DanglingResolution::EscapesRoot;
     }
-    if saw_symlink {
-        let Ok(canonical_root) = std::fs::canonicalize(project_root) else {
-            return ScriptResolution::Missing;
-        };
-        let Ok(canonical_target) = std::fs::canonicalize(&target) else {
-            return ScriptResolution::Missing;
-        };
-        if !canonical_target.starts_with(&canonical_root) {
+    DanglingResolution::InRoot(resolved)
+}
+
+fn resolve_confined_script(project_root: &Path, relative: &str) -> ScriptResolution {
+    let Ok(canonical_root) = std::fs::canonicalize(project_root) else {
+        return check_lexical_escape_only(relative);
+    };
+
+    let mut current = canonical_root.clone();
+    let mut missing_prefix = false;
+    let mut current_is_non_dir = false;
+
+    for segment in relative.split(['/', '\\']) {
+        if segment.is_empty() || segment == "." {
+            continue;
+        }
+        if current_is_non_dir {
+            missing_prefix = true;
+            current_is_non_dir = false;
+        }
+        if segment == ".." {
+            if current == canonical_root {
+                return ScriptResolution::EscapesRoot;
+            }
+            current.pop();
+            continue;
+        }
+        if current == canonical_root && is_windows_drive_segment(segment) {
             return ScriptResolution::EscapesRoot;
         }
-        match std::fs::metadata(&canonical_target) {
-            Ok(meta) if meta.is_file() => ScriptResolution::Exists(meta),
-            _ => ScriptResolution::Missing,
+        if missing_prefix {
+            current.push(segment);
+            continue;
         }
-    } else {
-        match std::fs::symlink_metadata(&target) {
-            Ok(meta) if meta.is_file() => ScriptResolution::Exists(meta),
-            _ => ScriptResolution::Missing,
+        let candidate = current.join(segment);
+        match std::fs::symlink_metadata(&candidate) {
+            Ok(meta) if meta.file_type().is_symlink() => match std::fs::canonicalize(&candidate) {
+                Ok(real_target) => {
+                    if !real_target.starts_with(&canonical_root) {
+                        return ScriptResolution::EscapesRoot;
+                    }
+                    current_is_non_dir = std::fs::metadata(&real_target)
+                        .map(|m| !m.is_dir())
+                        .unwrap_or(false);
+                    current = real_target;
+                }
+                Err(_) => {
+                    match resolve_dangling_symlink(&canonical_root, &current, &candidate, 0) {
+                        DanglingResolution::InRoot(in_root_path) => {
+                            current = in_root_path;
+                            missing_prefix = true;
+                        }
+                        DanglingResolution::EscapesRoot => return ScriptResolution::EscapesRoot,
+                        DanglingResolution::Missing => return ScriptResolution::Missing,
+                    }
+                }
+            },
+            Ok(meta) => {
+                current_is_non_dir = !meta.is_dir();
+                current = candidate;
+            }
+            Err(_) => {
+                current = candidate;
+                missing_prefix = true;
+            }
         }
+    }
+
+    if !current.starts_with(&canonical_root) {
+        return ScriptResolution::EscapesRoot;
+    }
+    if missing_prefix {
+        return ScriptResolution::Missing;
+    }
+    match std::fs::metadata(&current) {
+        Ok(meta) if meta.is_file() => ScriptResolution::Exists(meta),
+        Ok(meta) if meta.is_dir() => ScriptResolution::IsDirectory,
+        _ => ScriptResolution::Missing,
     }
 }
 
@@ -1106,14 +1398,157 @@ fn check_unix_executable(
 ) {
 }
 
-fn is_valid_http_url(url: &str) -> bool {
-    if url.chars().any(char::is_whitespace) {
+fn is_valid_port(port: &str) -> bool {
+    if port.is_empty() || !port.bytes().all(|b| b.is_ascii_digit()) {
         return false;
     }
-    let rest = if let Some(after) = url.strip_prefix("http://") {
-        after
-    } else if let Some(after) = url.strip_prefix("https://") {
-        after
+    matches!(port.parse::<u16>(), Ok(num) if num >= 1)
+}
+
+fn is_valid_ipv4(text: &str) -> bool {
+    let mut count = 0usize;
+    for part in text.split('.') {
+        count += 1;
+        if part.is_empty() || part.len() > 3 || !part.bytes().all(|b| b.is_ascii_digit()) {
+            return false;
+        }
+        if part.len() > 1 && part.starts_with('0') {
+            return false;
+        }
+        if part.parse::<u8>().is_err() {
+            return false;
+        }
+    }
+    count == 4
+}
+
+fn count_ipv6_groups(part: &str, allow_trailing_ipv4: bool) -> Option<usize> {
+    if part.is_empty() {
+        return Some(0);
+    }
+    let segments: Vec<&str> = part.split(':').collect();
+    let mut groups = 0usize;
+    for (index, seg) in segments.iter().enumerate() {
+        if seg.is_empty() {
+            return None;
+        }
+        if allow_trailing_ipv4 && index + 1 == segments.len() && seg.contains('.') {
+            if !is_valid_ipv4(seg) {
+                return None;
+            }
+            groups += 2;
+        } else {
+            if seg.len() > 4 || !seg.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return None;
+            }
+            groups += 1;
+        }
+    }
+    Some(groups)
+}
+
+fn is_valid_ipv6_address(addr: &str) -> bool {
+    if addr.is_empty() || addr.contains(":::") {
+        return false;
+    }
+    if let Some((left, right)) = addr.split_once("::") {
+        if right.contains("::") {
+            return false;
+        }
+        let Some(left_groups) = count_ipv6_groups(left, false) else {
+            return false;
+        };
+        let Some(right_groups) = count_ipv6_groups(right, true) else {
+            return false;
+        };
+        left_groups + right_groups < 8
+    } else {
+        count_ipv6_groups(addr, true) == Some(8)
+    }
+}
+
+fn is_valid_ipv6_literal(host: &str) -> bool {
+    if host.is_empty() {
+        return false;
+    }
+    if let Some((addr_part, zone)) = host.split_once('%') {
+        if zone.is_empty()
+            || !zone
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'%'))
+        {
+            return false;
+        }
+        is_valid_ipv6_address(addr_part)
+    } else {
+        is_valid_ipv6_address(host)
+    }
+}
+
+fn is_valid_userinfo(userinfo: &str) -> bool {
+    let bytes = userinfo.as_bytes();
+    let mut idx = 0usize;
+    while idx < bytes.len() {
+        let b = bytes[idx];
+        if b == b'%' {
+            if idx + 2 >= bytes.len()
+                || !bytes[idx + 1].is_ascii_hexdigit()
+                || !bytes[idx + 2].is_ascii_hexdigit()
+            {
+                return false;
+            }
+            idx += 3;
+            continue;
+        }
+        if !(b.is_ascii_alphanumeric()
+            || matches!(
+                b,
+                b'-' | b'.'
+                    | b'_'
+                    | b'~'
+                    | b'!'
+                    | b'$'
+                    | b'&'
+                    | b'\''
+                    | b'('
+                    | b')'
+                    | b'*'
+                    | b'+'
+                    | b','
+                    | b';'
+                    | b'='
+                    | b':'
+            ))
+        {
+            return false;
+        }
+        idx += 1;
+    }
+    true
+}
+
+fn is_valid_reg_host(host: &str) -> bool {
+    if host.is_empty() || host.starts_with('.') || host.contains("..") {
+        return false;
+    }
+    host.bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+}
+
+fn is_valid_http_url(url: &str) -> bool {
+    if url.chars().any(|ch| ch.is_whitespace() || ch.is_control()) {
+        return false;
+    }
+    let rest = if url
+        .get(..7)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("http://"))
+    {
+        &url[7..]
+    } else if url
+        .get(..8)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("https://"))
+    {
+        &url[8..]
     } else {
         return false;
     };
@@ -1122,7 +1557,12 @@ fn is_valid_http_url(url: &str) -> bool {
         return false;
     }
     let host_port = match authority.rsplit_once('@') {
-        Some((_, after_at)) => after_at,
+        Some((userinfo, after_at)) => {
+            if !is_valid_userinfo(userinfo) {
+                return false;
+            }
+            after_at
+        }
         None => authority,
     };
     if host_port.is_empty() {
@@ -1132,7 +1572,7 @@ fn is_valid_http_url(url: &str) -> bool {
         let Some((ipv6_host, after_close)) = after_open.split_once(']') else {
             return false;
         };
-        if ipv6_host.is_empty() {
+        if !is_valid_ipv6_literal(ipv6_host) {
             return false;
         }
         if after_close.is_empty() {
@@ -1141,18 +1581,21 @@ fn is_valid_http_url(url: &str) -> bool {
         let Some(port) = after_close.strip_prefix(':') else {
             return false;
         };
-        !port.is_empty() && port.chars().all(|ch| ch.is_ascii_digit())
+        is_valid_port(port)
     } else {
+        if host_port.contains(['[', ']']) {
+            return false;
+        }
         let (host, port_opt) = match host_port.split_once(':') {
             Some((h, p)) => (h, Some(p)),
             None => (host_port, None),
         };
-        if host.is_empty() {
+        if !is_valid_reg_host(host) {
             return false;
         }
         match port_opt {
             None => true,
-            Some(port) => !port.is_empty() && port.chars().all(|ch| ch.is_ascii_digit()),
+            Some(port) => is_valid_port(port),
         }
     }
 }
@@ -1214,36 +1657,65 @@ fn lint_event_specs(
                 });
             }
 
-            let is_shadowed = if seen_wildcard {
-                true
-            } else if let Some(pattern) = matcher_ref {
-                !wildcard && seen_matchers.contains(pattern)
-            } else {
-                false
-            };
-
-            if is_shadowed && !group.hooks.is_empty() {
-                let reason = if seen_wildcard {
-                    "an earlier wildcard matcher group unconditionally shadows this group"
-                } else {
-                    "an earlier group with an identical matcher unconditionally shadows this group"
-                };
-                findings.push(LintFinding {
-                    code: "shadowed-blocking-matcher".to_string(),
-                    severity: StaticSeverity::Warning,
-                    event: Some(event.to_string()),
-                    hook_id: first_hook_id,
-                    config_path: config_path.map(str::to_string),
-                    message: reason.to_string(),
-                    suggestion: None,
-                });
-            }
-
-            if !group.hooks.is_empty() {
-                if wildcard {
-                    seen_wildcard = true;
+            if !event_is_unmatched {
+                let explicit_wildcard = matches!(matcher_ref, Some("") | Some("*"));
+                let is_shadowed = if seen_wildcard {
+                    true
                 } else if let Some(pattern) = matcher_ref {
-                    seen_matchers.insert(pattern.to_string());
+                    !wildcard && seen_matchers.contains(pattern)
+                } else {
+                    false
+                };
+
+                if is_shadowed && !group.hooks.is_empty() {
+                    let reason = match harness {
+                        HarnessKind::Cursor => {
+                            if seen_wildcard {
+                                "an earlier wildcard matcher unconditionally shadows this hook"
+                                    .to_string()
+                            } else {
+                                let pat = matcher_ref.unwrap_or("");
+                                format!("an earlier hook with matcher {pat} shadows this hook")
+                            }
+                        }
+                        HarnessKind::Claude | HarnessKind::Gemini => {
+                            if seen_wildcard {
+                                "an earlier wildcard matcher group unconditionally shadows this group"
+                                    .to_string()
+                            } else {
+                                "an earlier group with an identical matcher unconditionally shadows this group"
+                                    .to_string()
+                            }
+                        }
+                    };
+                    findings.push(LintFinding {
+                        code: "shadowed-blocking-matcher".to_string(),
+                        severity: StaticSeverity::Warning,
+                        event: Some(event.to_string()),
+                        hook_id: first_hook_id,
+                        config_path: config_path.map(str::to_string),
+                        message: reason,
+                        suggestion: None,
+                    });
+                }
+
+                if !group.hooks.is_empty() {
+                    match harness {
+                        HarnessKind::Cursor => {
+                            if explicit_wildcard {
+                                seen_wildcard = true;
+                            } else if let Some(pattern) = matcher_ref {
+                                seen_matchers.insert(pattern.to_string());
+                            }
+                        }
+                        HarnessKind::Claude | HarnessKind::Gemini => {
+                            if wildcard {
+                                seen_wildcard = true;
+                            } else if let Some(pattern) = matcher_ref {
+                                seen_matchers.insert(pattern.to_string());
+                            }
+                        }
+                    }
                 }
             }
 
@@ -1261,6 +1733,20 @@ fn lint_event_specs(
                                         config_path: config_path.map(str::to_string),
                                         message: format!(
                                             "script path {} escapes project root",
+                                            script.raw
+                                        ),
+                                        suggestion: None,
+                                    });
+                                }
+                                ScriptResolution::IsDirectory => {
+                                    findings.push(LintFinding {
+                                        code: "missing-script".to_string(),
+                                        severity: StaticSeverity::Error,
+                                        event: Some(event.to_string()),
+                                        hook_id: Some(hook.id.clone()),
+                                        config_path: config_path.map(str::to_string),
+                                        message: format!(
+                                            "script path {} is a directory under project root",
                                             script.raw
                                         ),
                                         suggestion: None,

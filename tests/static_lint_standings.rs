@@ -6,8 +6,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use hookdoctor::jsonvalue::{parse_json, JsonValue};
 use hookdoctor::lint::{
     build_lint_report, detect_harness, known_events, lint_config_file, lint_config_text,
-    load_cursor_hooks, load_gemini_hooks, parse_cursor_hooks_text, parse_gemini_hooks_text,
-    render_lint_human, to_static_findings, HarnessKind, LINT_FORMAT,
+    load_cursor_hooks, load_gemini_hooks, parse_cursor_hooks, parse_cursor_hooks_text,
+    parse_gemini_hooks, parse_gemini_hooks_text, render_lint_human, to_static_findings,
+    HarnessKind, LINT_FORMAT,
 };
 use hookdoctor::render_json;
 use hookdoctor::v2::{
@@ -269,6 +270,13 @@ fn test_ln2_cursor_config_parses_valid_hooks_and_refuses_malformed_documents() {
         parsed
     );
 
+    // Empty string matcher is accepted as a wildcard in Cursor.
+    let empty_matcher_doc = r#"{"version": 1, "hooks": {"beforeShellExecution": [{"command": "echo ok", "matcher": ""}]}}"#;
+    let empty_matcher_parsed =
+        parse_cursor_hooks_text(empty_matcher_doc).expect("empty string matcher parses");
+    assert_eq!(empty_matcher_parsed.len(), 1);
+    assert_eq!(empty_matcher_parsed[0].matcher.as_deref(), Some(""));
+
     // Refusals for malformed Cursor documents.
     let bad_cases = [
         r#"{"version": 1, "version": 1, "hooks": {}}"#,
@@ -283,13 +291,21 @@ fn test_ln2_cursor_config_parses_valid_hooks_and_refuses_malformed_documents() {
         r#"{"version": 1, "hooks": {"stop": ["bad"]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"type": "http", "url": "https://example.com"}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"type": "", "command": "echo hi"}]}}"#,
+        r#"{"version": 1, "hooks": {"stop": [{"type": 123, "command": "echo hi"}]}}"#,
+        r#"{"version": 1, "hooks": {"stop": [{"type": null, "command": "echo hi"}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"command": ""}]}}"#,
+        r#"{"version": 1, "hooks": {"stop": [{"command": 123}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"type": "prompt", "command": "echo hi"}]}}"#,
+        r#"{"version": 1, "hooks": {"stop": [{"type": "prompt", "prompt": ""}]}}"#,
+        r#"{"version": 1, "hooks": {"stop": [{"type": "prompt", "prompt": 123}]}}"#,
+        r#"{"version": 1, "hooks": {"stop": [{"command": "echo hi", "matcher": null}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"command": "echo hi", "matcher": 123}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"command": "echo hi", "matcher": "[bad"}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"command": "echo hi", "timeout": 0}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"command": "echo hi", "timeout": -5}]}}"#,
+        r#"{"version": 1, "hooks": {"stop": [{"command": "echo hi", "timeout": "10"}]}}"#,
+        r#"{"version": 1, "hooks": {"stop": [{"command": "echo hi", "timeout": true}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"command": "echo hi", "failClosed": "yes"}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"command": "echo hi", "loop_limit": -1}]}}"#,
         r#"{"version": 1, "hooks": {"stop": [{"command": "echo hi", "loop_limit": 1.5}]}}"#,
@@ -298,6 +314,27 @@ fn test_ln2_cursor_config_parses_valid_hooks_and_refuses_malformed_documents() {
         assert!(
             parse_cursor_hooks_text(doc).is_err(),
             "Cursor bad case {idx} should refuse: {doc}"
+        );
+    }
+
+    // Non-finite float timeouts (NaN, Infinity, -Infinity) must refuse.
+    for bad_timeout in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let doc = JsonValue::object(vec![
+            ("version", JsonValue::Int(1)),
+            (
+                "hooks",
+                JsonValue::object(vec![(
+                    "stop",
+                    JsonValue::List(vec![JsonValue::object(vec![
+                        ("command", JsonValue::text("echo hi")),
+                        ("timeout", JsonValue::Float(bad_timeout)),
+                    ])]),
+                )]),
+            ),
+        ]);
+        assert!(
+            parse_cursor_hooks(&doc).is_err(),
+            "Cursor non-finite timeout {bad_timeout} should refuse"
         );
     }
 }
@@ -378,6 +415,20 @@ fn test_ln3_gemini_config_parses_valid_matcher_groups_and_refuses_malformed_docu
         .expect("null hooks is empty")
         .is_empty());
 
+    // Null and empty string matchers are accepted as wildcards in Gemini.
+    let gemini_wild_doc = r#"{
+  "hooks": {
+    "BeforeTool": [
+      { "matcher": null, "hooks": [ { "command": "echo null_wild" } ] },
+      { "matcher": "", "hooks": [ { "command": "echo empty_wild" } ] }
+    ]
+  }
+}"#;
+    let gemini_wild = parse_gemini_hooks_text(gemini_wild_doc).expect("wild matchers parse");
+    assert_eq!(gemini_wild.len(), 2);
+    assert_eq!(gemini_wild[0].matcher, None);
+    assert_eq!(gemini_wild[1].matcher.as_deref(), Some(""));
+
     // Refusals for malformed Gemini documents.
     let bad_cases = [
         r#"{"hooks": {}, "hooks": {}}"#,
@@ -394,15 +445,40 @@ fn test_ln3_gemini_config_parses_valid_matcher_groups_and_refuses_malformed_docu
         r#"{"hooks": {"BeforeTool": [{"hooks": [{"name": 7, "command": "echo hi"}]}]}}"#,
         r#"{"hooks": {"BeforeTool": [{"hooks": [{"type": "http", "command": "echo hi"}]}]}}"#,
         r#"{"hooks": {"BeforeTool": [{"hooks": [{"type": "", "command": "echo hi"}]}]}}"#,
+        r#"{"hooks": {"BeforeTool": [{"hooks": [{"type": 123, "command": "echo hi"}]}]}}"#,
+        r#"{"hooks": {"BeforeTool": [{"hooks": [{"type": null, "command": "echo hi"}]}]}}"#,
         r#"{"hooks": {"BeforeTool": [{"hooks": [{"type": "command"}]}]}}"#,
         r#"{"hooks": {"BeforeTool": [{"hooks": [{"type": "command", "command": ""}]}]}}"#,
         r#"{"hooks": {"BeforeTool": [{"hooks": [{"command": "echo hi", "timeout": 0}]}]}}"#,
         r#"{"hooks": {"BeforeTool": [{"hooks": [{"command": "echo hi", "timeout": -3}]}]}}"#,
+        r#"{"hooks": {"BeforeTool": [{"hooks": [{"command": "echo hi", "timeout": "10"}]}]}}"#,
+        r#"{"hooks": {"BeforeTool": [{"hooks": [{"command": "echo hi", "timeout": true}]}]}}"#,
     ];
     for (idx, doc) in bad_cases.iter().enumerate() {
         assert!(
             parse_gemini_hooks_text(doc).is_err(),
             "Gemini bad case {idx} should refuse: {doc}"
+        );
+    }
+
+    // Non-finite float timeouts (NaN, Infinity, -Infinity) must refuse.
+    for bad_timeout in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let doc = JsonValue::object(vec![(
+            "hooks",
+            JsonValue::object(vec![(
+                "BeforeTool",
+                JsonValue::List(vec![JsonValue::object(vec![(
+                    "hooks",
+                    JsonValue::List(vec![JsonValue::object(vec![
+                        ("command", JsonValue::text("echo hi")),
+                        ("timeout", JsonValue::Float(bad_timeout)),
+                    ])]),
+                )])]),
+            )]),
+        )]);
+        assert!(
+            parse_gemini_hooks(&doc).is_err(),
+            "Gemini non-finite timeout {bad_timeout} should refuse"
         );
     }
 }
@@ -411,11 +487,12 @@ fn test_ln3_gemini_config_parses_valid_matcher_groups_and_refuses_malformed_docu
 fn test_ln4_unknown_event_suggests_closest_within_distance_two_with_tie_break() {
     let tmp = TempDir::new("ln4_unknown_event");
 
-    // Claude unknown events, including distance 1, distance 2 lexicographic tie-break, and distance > 2.
+    // Claude unknown events, including distance 1, distance 2 lexicographic tie-break, distance 3, and distant names.
     let claude_doc = r#"{
   "hooks": {
     "PreToolUs": [ { "hooks": [ { "command": "echo a" } ] } ],
     "PsetCompact": [ { "hooks": [ { "command": "echo b" } ] } ],
+    "PreTool": [ { "hooks": [ { "command": "echo dist3" } ] } ],
     "TotallyUnknownEvent": [ { "hooks": [ { "command": "echo c" } ] } ]
   }
 }"#;
@@ -426,7 +503,7 @@ fn test_ln4_unknown_event_suggests_closest_within_distance_two_with_tie_break() 
         tmp.path(),
     )
     .expect("Claude lint succeeds");
-    assert_eq!(claude_findings.len(), 3);
+    assert_eq!(claude_findings.len(), 4);
     assert_eq!(claude_findings[0].code, "unknown-event");
     assert_eq!(claude_findings[0].severity, StaticSeverity::Error);
     assert_eq!(claude_findings[0].event.as_deref(), Some("PreToolUs"));
@@ -441,12 +518,17 @@ fn test_ln4_unknown_event_suggests_closest_within_distance_two_with_tie_break() 
         Some("PostCompact")
     );
 
+    // PreTool has Levenshtein distance 3 from PreToolUse so suggestion must be None.
     assert_eq!(claude_findings[2].code, "unknown-event");
+    assert_eq!(claude_findings[2].event.as_deref(), Some("PreTool"));
+    assert_eq!(claude_findings[2].suggestion, None);
+
+    assert_eq!(claude_findings[3].code, "unknown-event");
     assert_eq!(
-        claude_findings[2].event.as_deref(),
+        claude_findings[3].event.as_deref(),
         Some("TotallyUnknownEvent")
     );
-    assert_eq!(claude_findings[2].suggestion, None);
+    assert_eq!(claude_findings[3].suggestion, None);
 
     // Every recognized Claude event passes cleanly.
     let all_claude = format!(
@@ -463,7 +545,7 @@ fn test_ln4_unknown_event_suggests_closest_within_distance_two_with_tie_break() 
             .is_empty()
     );
 
-    // Cursor unknown events: beforeShellExec has distance 5 (> 2) so suggestion is None.
+    // Cursor unknown events where beforeShellExec has distance 5 (> 2) so suggestion is None.
     let cursor_doc = r#"{
   "version": 1,
   "hooks": {
@@ -578,7 +660,13 @@ fn test_ln4_missing_script_handles_quotes_prefixes_project_dir_and_blocks_escape
           { "command": ".gemini/hooks/audit.sh" },
           { "command": "jq ." },
           { "command": "sh -c \"echo inline\"" },
-          { "command": "python3 -m json.tool" }
+          { "command": "sh -ec \"./scripts/check.sh && echo done\"" },
+          { "command": "bash -lc \"./scripts/check.sh --strict\"" },
+          { "command": "sh -s ./scripts/missing_stdin_arg.sh" },
+          { "command": "python3 -m json.tool" },
+          { "command": "env -S \"env -S echo ok\"" },
+          { "command": "\"$CURSOR_PROJECT_DIR/hooks/project dir script.sh\"" },
+          { "command": "\"${GEMINI_PROJECT_DIR}/hooks/project dir script.sh\"" }
         ]
       }
     ]
@@ -591,7 +679,7 @@ fn test_ln4_missing_script_handles_quotes_prefixes_project_dir_and_blocks_escape
         "expected zero findings for valid scripts, got {clean_findings:?}"
     );
 
-    // Missing scripts, directory target, and parent-directory escapes must all emit missing-script errors.
+    // Missing scripts, directory targets, shell option flags, and parent-directory escapes must all emit missing-script errors.
     let bad_doc = r#"{
   "hooks": {
     "PreToolUse": [
@@ -603,14 +691,26 @@ fn test_ln4_missing_script_handles_quotes_prefixes_project_dir_and_blocks_escape
           { "command": "bash \".claude/hooks/missing guard.sh\"" },
           { "command": "$CLAUDE_PROJECT_DIR/hooks/missing.sh" },
           { "command": "${CLAUDE_PROJECT_DIR}/hooks/missing.sh" },
+          { "command": "$CURSOR_PROJECT_DIR/hooks/missing.sh" },
+          { "command": "$GEMINI_PROJECT_DIR/hooks/missing.sh" },
           { "command": ".cursor/hooks/missing.sh" },
           { "command": ".gemini/hooks/missing.sh" },
+          { "command": ".\\scripts\\missing.sh" },
+          { "command": "bash -o pipefail ./scripts/missing1.sh" },
+          { "command": "python3 -W ignore ./scripts/missing2.py" },
+          { "command": "node -r dotenv/config ./scripts/missing3.js" },
+          { "command": "env -S \"python3 ./scripts/missing4.py\"" },
+          { "command": "uv run env FOO=1 ./scripts/missing5.py" },
           { "command": "./scripts" },
+          { "command": "./" },
+          { "command": "$CLAUDE_PROJECT_DIR/" },
+          { "command": "../outside.sh" },
           { "command": "./../outside.sh" },
           { "command": "./../../etc/passwd" },
           { "command": "$CLAUDE_PROJECT_DIR/../outside.sh" },
           { "command": "${CLAUDE_PROJECT_DIR}/hooks/../../outside.sh" },
-          { "command": ".claude/../../outside.sh" }
+          { "command": ".claude/../../outside.sh" },
+          { "command": "./nonexistent/../../outside.sh" }
         ]
       }
     ]
@@ -618,13 +718,23 @@ fn test_ln4_missing_script_handles_quotes_prefixes_project_dir_and_blocks_escape
 }"#;
     let bad_findings = lint_config_text(bad_doc, HarnessKind::Claude, None, &project_root)
         .expect("missing and escaping scripts lint");
-    assert_eq!(bad_findings.len(), 13);
+    assert_eq!(bad_findings.len(), 25);
     for finding in &bad_findings {
         assert_eq!(finding.code, "missing-script");
         assert_eq!(finding.severity, StaticSeverity::Error);
     }
-    // Verify the five escape findings explicitly report escaping project root.
-    for finding in &bad_findings[8..13] {
+    // Verify the three directory targets explicitly report directories.
+    for finding in &bad_findings[15..18] {
+        assert!(
+            finding
+                .message
+                .contains("is a directory under project root"),
+            "expected directory message, got {}",
+            finding.message
+        );
+    }
+    // Verify the seven escape findings explicitly report escaping project root.
+    for finding in &bad_findings[18..25] {
         assert!(
             finding.message.contains("escapes project root"),
             "expected escape message, got {}",
@@ -632,24 +742,105 @@ fn test_ln4_missing_script_handles_quotes_prefixes_project_dir_and_blocks_escape
         );
     }
 
-    // On Unix, a symlink inside project_root pointing outside must also be refused as escaping.
+    // On Unix, verify symlink confinement, symlink plus parent traversal, dangling symlinks, and colon filenames.
     #[cfg(unix)]
     {
-        let link_path = project_root.join("scripts/escape_link.sh");
-        std::os::unix::fs::symlink(&outside_script, &link_path).expect("symlink creates");
-        let symlink_doc = r#"{
+        let escape_link = project_root.join("scripts/escape_link.sh");
+        std::os::unix::fs::symlink(&outside_script, &escape_link).expect("escape symlink creates");
+
+        // Valid in-root symlink to an existing executable script.
+        let good_link = project_root.join("scripts/good_link.sh");
+        std::os::unix::fs::symlink(project_root.join("scripts/check.py"), &good_link)
+            .expect("good symlink creates");
+
+        // Valid Unix filename containing a colon at project root must not trigger drive-letter escape.
+        let colon_script = project_root.join("a:hook.sh");
+        write_file(&colon_script, "#!/bin/sh\necho colon\n");
+        set_mode(&colon_script, 0o755);
+
+        // Symlink inside repo pointing to an outside directory, followed by parent traversal.
+        let outside_inner = outer.path().join("outside_dir/inner");
+        std::fs::create_dir_all(&outside_inner).expect("outside inner dir creates");
+        let outside_evil = outer.path().join("outside_dir/evil.sh");
+        write_file(&outside_evil, "#!/bin/sh\necho evil\n");
+        set_mode(&outside_evil, 0o755);
+        std::fs::create_dir_all(project_root.join("sub")).expect("sub dir creates");
+        std::os::unix::fs::symlink(&outside_inner, project_root.join("sub/link"))
+            .expect("escape dir symlink creates");
+
+        // In-root symlink to a nested directory followed by parent traversal to a real in-root script.
+        let deep_nested = project_root.join("deep/nested");
+        std::fs::create_dir_all(&deep_nested).expect("deep nested dir creates");
+        let deep_real = project_root.join("deep/real.sh");
+        write_file(&deep_real, "#!/bin/sh\necho real\n");
+        set_mode(&deep_real, 0o755);
+        std::os::unix::fs::symlink(&deep_nested, project_root.join("sub/inlink"))
+            .expect("in-root dir symlink creates");
+
+        // Dangling symlink pointing outside project root versus dangling symlink staying inside project root.
+        std::os::unix::fs::symlink(
+            "../../outside/nope.sh",
+            project_root.join("scripts/dangling_escape.sh"),
+        )
+        .expect("dangling escape symlink creates");
+        std::os::unix::fs::symlink("./nope.sh", project_root.join("scripts/dangling_local.sh"))
+            .expect("dangling local symlink creates");
+
+        let unix_clean_doc = r#"{
   "hooks": {
     "PreToolUse": [
-      { "matcher": "Bash", "hooks": [ { "command": "./scripts/escape_link.sh" } ] }
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "command": "./scripts/good_link.sh" },
+          { "command": "./a:hook.sh" },
+          { "command": "./sub/inlink/../real.sh" }
+        ]
+      }
     ]
   }
 }"#;
-        let sym_findings = lint_config_text(symlink_doc, HarnessKind::Claude, None, &project_root)
-            .expect("symlink escape lints");
-        assert_eq!(sym_findings.len(), 1);
-        assert_eq!(sym_findings[0].code, "missing-script");
-        assert_eq!(sym_findings[0].severity, StaticSeverity::Error);
-        assert!(sym_findings[0].message.contains("escapes project root"));
+        let unix_clean_findings =
+            lint_config_text(unix_clean_doc, HarnessKind::Claude, None, &project_root)
+                .expect("unix clean symlink cases lint");
+        assert!(
+            unix_clean_findings.is_empty(),
+            "expected zero findings for valid unix paths, got {unix_clean_findings:?}"
+        );
+
+        let unix_bad_doc = r#"{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "command": "./scripts/escape_link.sh" },
+          { "command": "./sub/link/../evil.sh" },
+          { "command": "./scripts/dangling_escape.sh" },
+          { "command": "./scripts/dangling_local.sh" }
+        ]
+      }
+    ]
+  }
+}"#;
+        let unix_bad_findings =
+            lint_config_text(unix_bad_doc, HarnessKind::Claude, None, &project_root)
+                .expect("unix bad symlink cases lint");
+        assert_eq!(unix_bad_findings.len(), 4);
+        for finding in &unix_bad_findings {
+            assert_eq!(finding.code, "missing-script");
+            assert_eq!(finding.severity, StaticSeverity::Error);
+        }
+        assert!(unix_bad_findings[0]
+            .message
+            .contains("escapes project root"));
+        assert!(unix_bad_findings[1]
+            .message
+            .contains("escapes project root"));
+        assert!(unix_bad_findings[2]
+            .message
+            .contains("escapes project root"));
+        assert!(unix_bad_findings[3].message.contains("does not exist"));
     }
 }
 
@@ -665,6 +856,7 @@ fn test_ln4_http_url_timeout_and_unix_executable_rules_fire_at_edges() {
         "matcher": "Bash",
         "hooks": [
           { "type": "http", "url": "https://hooks.example.com/audit", "timeout": 10 },
+          { "type": "http", "url": "HTTPS://example.com/hook", "timeout": 10 },
           { "type": "http", "url": "http://127.0.0.1:8080/hook", "timeout": 5 },
           { "type": "http", "url": "http://[::1]:8080/hook", "timeout": 5 },
           { "type": "http", "url": "https://hooks.example.com/no-timeout" },
@@ -676,6 +868,15 @@ fn test_ln4_http_url_timeout_and_unix_executable_rules_fire_at_edges() {
           { "type": "http", "url": "https://exa mple.com/hook", "timeout": 5 },
           { "type": "http", "url": "https://example.com/a b", "timeout": 5 },
           { "type": "http", "url": "http://example.com:abc/hook", "timeout": 5 },
+          { "type": "http", "url": "https://example.com/hook\u0000", "timeout": 5 },
+          { "type": "http", "url": "https://example.com/\u001bhook", "timeout": 5 },
+          { "type": "http", "url": "https://example.com/\u0007hook", "timeout": 5 },
+          { "type": "http", "url": "http://example.com:0/hook", "timeout": 5 },
+          { "type": "http", "url": "http://example.com:99999/hook", "timeout": 5 },
+          { "type": "http", "url": "http://example.com:99999999999999999999/hook", "timeout": 5 },
+          { "type": "http", "url": "http://[not_an_ipv6]/hook", "timeout": 5 },
+          { "type": "http", "url": "https://]/hook", "timeout": 5 },
+          { "type": "http", "url": "https://a<b>c/hook", "timeout": 5 },
           { "type": "prompt", "prompt": "No timeout needed here" },
           { "type": "agent", "prompt": "No timeout needed here" },
           { "type": "mcp_tool", "mcp_tool": "audit.record" }
@@ -695,7 +896,7 @@ fn test_ln4_http_url_timeout_and_unix_executable_rules_fire_at_edges() {
         .filter(|f| f.code == "missing-http-timeout")
         .collect();
 
-    assert_eq!(invalid_urls.len(), 8);
+    assert_eq!(invalid_urls.len(), 17);
     for finding in &invalid_urls {
         assert_eq!(finding.severity, StaticSeverity::Error);
     }
@@ -703,10 +904,10 @@ fn test_ln4_http_url_timeout_and_unix_executable_rules_fire_at_edges() {
     assert_eq!(missing_timeouts[0].severity, StaticSeverity::Warning);
     assert_eq!(
         missing_timeouts[0].hook_id.as_deref(),
-        Some("PreToolUse:0:3")
+        Some("PreToolUse:0:4")
     );
 
-    // Unix not-executable rule: 0o644 warns on direct invocation, 0o755 clean, interpreter clean.
+    // Unix not-executable rule warns for 0o644 on direct invocation, keeps 0o755 clean, and keeps interpreter invocations clean.
     #[cfg(unix)]
     {
         let non_exec = tmp.path().join("scripts/non_exec.sh");
@@ -801,27 +1002,62 @@ fn test_ln4_shadowed_matcher_and_unmatched_event_rules_across_all_harnesses() {
         assert_eq!(finding.severity, StaticSeverity::Warning);
     }
 
-    // Wildcards (omitted, "", "*") on Claude unmatched events must stay clean.
-    let claude_wild_unmatched = r#"{
+    // Wildcards (omitted, "", "*") and multiple groups on Claude unmatched events must stay clean.
+    // Earlier empty wildcard or empty identical matcher groups must not shadow later non-empty groups.
+    let claude_clean_shadow_edges = r#"{
   "hooks": {
-    "Stop": [ { "matcher": "*", "hooks": [ { "command": "echo ok" } ] } ],
-    "UserPromptSubmit": [ { "matcher": "", "hooks": [ { "command": "echo ok" } ] } ]
+    "Stop": [
+      { "matcher": "*", "hooks": [ { "command": "echo first" } ] },
+      { "hooks": [ { "command": "echo second" } ] }
+    ],
+    "UserPromptSubmit": [
+      { "matcher": "", "hooks": [ { "command": "echo ok" } ] },
+      { "hooks": [ { "command": "echo second" } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [] },
+      { "matcher": "Bash", "hooks": [] },
+      { "matcher": "Bash", "hooks": [ { "command": "echo active" } ] }
+    ]
+  }
+}"#;
+    assert!(lint_config_text(
+        claude_clean_shadow_edges,
+        HarnessKind::Claude,
+        None,
+        tmp.path()
+    )
+    .expect("empty groups and unmatched multi-group events stay clean")
+    .is_empty());
+
+    // Cursor multi-hook stop and matcherless beforeShellExecution must emit zero shadowed-blocking-matcher findings.
+    let cursor_multi_clean = r#"{
+  "version": 1,
+  "hooks": {
+    "stop": [
+      { "command": "echo cleanup" },
+      { "command": "echo notify" }
+    ],
+    "beforeShellExecution": [
+      { "command": "echo audit_one" },
+      { "command": "echo audit_two" }
+    ]
   }
 }"#;
     assert!(
-        lint_config_text(claude_wild_unmatched, HarnessKind::Claude, None, tmp.path())
-            .expect("wildcards on unmatched stay clean")
+        lint_config_text(cursor_multi_clean, HarnessKind::Cursor, None, tmp.path())
+            .expect("Cursor multi-hook matcherless arrays stay clean")
             .is_empty()
     );
 
-    // Cursor shadowed matchers and unmatched events.
+    // Cursor shadowed matchers (explicit wildcard or duplicate explicit matcher) and unmatched events.
     let cursor_doc = r#"{
   "version": 1,
   "hooks": {
     "beforeShellExecution": [
-      { "matcher": "rm", "command": "echo first" },
+      { "matcher": "Bash", "command": "echo first" },
       { "matcher": "git", "command": "echo distinct" },
-      { "matcher": "rm", "command": "echo dup" }
+      { "matcher": "Bash", "command": "echo dup" }
     ],
     "afterFileEdit": [
       { "matcher": "*", "command": "echo all" },
@@ -848,6 +1084,35 @@ fn test_ln4_shadowed_matcher_and_unmatched_event_rules_across_all_harnesses() {
             ("matcher-on-unmatched-event", Some("subagentStop")),
         ]
     );
+    assert!(cursor_findings[0]
+        .message
+        .contains("an earlier hook with matcher Bash shadows this hook"));
+    assert!(cursor_findings[1]
+        .message
+        .contains("an earlier wildcard matcher unconditionally shadows this hook"));
+
+    // Gemini multiple groups on unmatched events and empty earlier groups must stay clean.
+    let gemini_clean_shadow_edges = r#"{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "command": "echo first" } ] },
+      { "hooks": [ { "command": "echo second" } ] }
+    ],
+    "BeforeTool": [
+      { "matcher": "*", "hooks": [] },
+      { "matcher": "Bash", "hooks": [] },
+      { "matcher": "Bash", "hooks": [ { "command": "echo active" } ] }
+    ]
+  }
+}"#;
+    assert!(lint_config_text(
+        gemini_clean_shadow_edges,
+        HarnessKind::Gemini,
+        None,
+        tmp.path()
+    )
+    .expect("Gemini unmatched multi-group and empty groups stay clean")
+    .is_empty());
 
     // Gemini shadowed matchers and unmatched events.
     let gemini_doc = r#"{
@@ -918,8 +1183,8 @@ fn test_ln5_lint_report_json_human_output_and_v2_static_finding_passthrough() {
         tmp.path(),
     )
     .expect("lint succeeds");
-    // Expected: unknown-event (err), missing-script (err), invalid-http-url (err),
-    // missing-http-timeout (warn), matcher-on-unmatched-event (warn).
+    // Expect unknown-event (err), missing-script (err), invalid-http-url (err),
+    // missing-http-timeout (warn), and matcher-on-unmatched-event (warn).
     assert_eq!(findings.len(), 5);
 
     let report = build_lint_report(HarnessKind::Claude, &findings);
