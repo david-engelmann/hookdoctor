@@ -371,19 +371,19 @@ fn test_the_truthiness_reading_governs_the_error_flag_of_an_outcome_and_the_prev
     let records = read_session(
         "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"x\"}]}}",
     );
-    assert_eq!(only(&records).is_error, false);
+    assert!(!only(&records).is_error);
     let records = read_session(
         "{\"type\": \"system\", \"subtype\": \"stop_hook_summary\", \"hookInfos\": {\"command\": \"a.sh\"}, \"preventedContinuation\": \"no\", \"hasOutput\": 0}",
     );
     let record = only(&records);
-    assert_eq!(record.prevented_continuation, true);
-    assert_eq!(record.has_output, false);
+    assert!(record.prevented_continuation);
+    assert!(!record.has_output);
     let records = read_session(
         "{\"type\": \"system\", \"subtype\": \"stop_hook_summary\", \"hookInfos\": [], \"preventedContinuation\": false, \"hasOutput\": true}",
     );
     let record = only(&records);
-    assert_eq!(record.prevented_continuation, false);
-    assert_eq!(record.has_output, true);
+    assert!(!record.prevented_continuation);
+    assert!(record.has_output);
     let matrix: [(&str, bool); 12] = [
         ("\"false\"", true),
         ("0", false),
@@ -404,16 +404,13 @@ fn test_the_truthiness_reading_governs_the_error_flag_of_an_outcome_and_the_prev
         ));
         let record = only(&records);
         assert_eq!(record.prevented_continuation, expected, "prevented {value}");
-        assert_eq!(record.has_output, false, "prevented seat {value}");
+        assert!(!record.has_output, "prevented seat {value}");
         let records = read_session(&format!(
             "{{\"type\": \"system\", \"subtype\": \"stop_hook_summary\", \"hookInfos\": [], \"hasOutput\": {value}}}"
         ));
         let record = only(&records);
         assert_eq!(record.has_output, expected, "hasOutput {value}");
-        assert_eq!(
-            record.prevented_continuation, false,
-            "hasOutput seat {value}"
-        );
+        assert!(!record.prevented_continuation, "hasOutput seat {value}");
     }
 }
 

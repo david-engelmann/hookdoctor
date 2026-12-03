@@ -89,33 +89,34 @@ fn page_without(key: &str) -> String {
 }
 
 fn entry_with(key: &str, value: Option<JsonValue>) -> JsonValue {
-    let JsonValue::Object(mut pairs) = base_entry() else {
+    let mut entry = base_entry();
+    let JsonValue::Object(ref mut pairs) = entry else {
         panic!("the base entry is an object")
     };
     match value {
-        Some(value) => set(&mut pairs, key, value),
-        None => drop_key(&mut pairs, key),
+        Some(value) => set(pairs, key, value),
+        None => drop_key(pairs, key),
     }
-    JsonValue::Object(pairs)
+    entry
 }
 
 fn evidence_entry(key: &str, mut value: Option<JsonValue>) -> JsonValue {
-    let JsonValue::Object(mut pairs) = base_entry() else {
+    let mut entry = base_entry();
+    let JsonValue::Object(ref mut pairs) = entry else {
         panic!("the base entry is an object")
     };
     for pair in pairs.iter_mut() {
         if pair.0 == "evidence" {
-            let JsonValue::Object(mut evidence) = pair.1.clone() else {
+            let JsonValue::Object(ref mut evidence) = pair.1 else {
                 panic!("the base evidence is an object")
             };
             match value.take() {
-                Some(value) => set(&mut evidence, key, value),
-                None => drop_key(&mut evidence, key),
+                Some(value) => set(evidence, key, value),
+                None => drop_key(evidence, key),
             }
-            pair.1 = JsonValue::Object(evidence);
         }
     }
-    JsonValue::Object(pairs)
+    entry
 }
 
 fn entry_page(entry: JsonValue) -> String {
@@ -206,29 +207,31 @@ fn test_the_session_sources_line_joins_its_labels_and_spells_its_items() {
 #[test]
 fn test_the_hook_lines_spell_their_fields_through_the_value_spelling() {
     let first = {
-        let JsonValue::Object(mut pairs) = base_entry() else {
+        let mut entry = base_entry();
+        let JsonValue::Object(ref mut pairs) = entry else {
             panic!("the base entry is an object")
         };
-        set(&mut pairs, "command", JsonValue::Int(7));
-        set(&mut pairs, "event", JsonValue::Float(1.5));
+        set(pairs, "command", JsonValue::Int(7));
+        set(pairs, "event", JsonValue::Float(1.5));
         set(
-            &mut pairs,
+            pairs,
             "matcher",
             JsonValue::BigInt("42424242424242424242".to_string()),
         );
-        set(&mut pairs, "class", JsonValue::Bool(true));
-        JsonValue::Object(pairs)
+        set(pairs, "class", JsonValue::Bool(true));
+        entry
     };
     let second = {
-        let JsonValue::Object(mut pairs) = base_entry() else {
+        let mut entry = base_entry();
+        let JsonValue::Object(ref mut pairs) = entry else {
             panic!("the base entry is an object")
         };
-        drop_key(&mut pairs, "command");
-        set(&mut pairs, "id", JsonValue::List(vec![JsonValue::Int(1)]));
-        set(&mut pairs, "event", JsonValue::Null);
-        set(&mut pairs, "matcher", JsonValue::text("auth*"));
-        set(&mut pairs, "class", JsonValue::Null);
-        JsonValue::Object(pairs)
+        drop_key(pairs, "command");
+        set(pairs, "id", JsonValue::List(vec![JsonValue::Int(1)]));
+        set(pairs, "event", JsonValue::Null);
+        set(pairs, "matcher", JsonValue::text("auth*"));
+        set(pairs, "class", JsonValue::Null);
+        entry
     };
     let page = page_with("hooks", JsonValue::List(vec![first, second]));
     assert!(page.contains("### 7"), "{page}");

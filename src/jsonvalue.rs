@@ -31,6 +31,32 @@ pub enum JsonValue {
     Object(Vec<(String, JsonValue)>),
 }
 
+impl Drop for JsonValue {
+    fn drop(&mut self) {
+        let mut work: Vec<JsonValue> = Vec::new();
+        match self {
+            JsonValue::List(items) => work.append(items),
+            JsonValue::Object(pairs) => {
+                for (_, value) in pairs.drain(..) {
+                    work.push(value);
+                }
+            }
+            _ => return,
+        }
+        while let Some(mut current) = work.pop() {
+            match &mut current {
+                JsonValue::List(items) => work.append(items),
+                JsonValue::Object(pairs) => {
+                    for (_, value) in pairs.drain(..) {
+                        work.push(value);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 impl JsonValue {
     pub fn get(&self, key: &str) -> Option<&JsonValue> {
         match self {
@@ -196,6 +222,14 @@ pub enum ParseFailure {
     DuplicateKey(String),
 }
 
+enum ParseFrame {
+    List(Vec<JsonValue>),
+    Object {
+        pairs: Vec<(String, JsonValue)>,
+        current_key: String,
+    },
+}
+
 struct Parser<'a> {
     bytes: &'a [u8],
     pos: usize,
@@ -219,19 +253,139 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn parse_value(&mut self, depth: usize) -> Result<JsonValue, ParseFailure> {
-        self.skip_whitespace();
-        match self.peek() {
-            Some(b'{') => self.parse_object(depth),
-            Some(b'[') => self.parse_list(depth),
-            Some(b'"') => Ok(JsonValue::Text(self.parse_string()?)),
-            Some(b't') => self.parse_literal("true", JsonValue::Bool(true)),
-            Some(b'f') => self.parse_literal("false", JsonValue::Bool(false)),
-            Some(b'n') => self.parse_literal("null", JsonValue::Null),
-            Some(b'N') => self.parse_literal("NaN", JsonValue::Float(f64::NAN)),
-            Some(b'I') => self.parse_literal("Infinity", JsonValue::Float(f64::INFINITY)),
-            Some(b'-') | Some(b'0'..=b'9') => self.parse_number(),
-            _ => Err(ParseFailure::Invalid),
+    fn parse_value(&mut self) -> Result<JsonValue, ParseFailure> {
+        let mut stack: Vec<ParseFrame> = Vec::new();
+        loop {
+            self.skip_whitespace();
+            let mut value = match self.peek() {
+                Some(b'{') => {
+                    if stack.len() >= MAX_NESTING_DEPTH {
+                        return Err(ParseFailure::Invalid);
+                    }
+                    self.pos += 1;
+                    self.skip_whitespace();
+                    if self.peek() == Some(b'}') {
+                        self.pos += 1;
+                        JsonValue::Object(Vec::new())
+                    } else {
+                        if self.peek() != Some(b'"') {
+                            return Err(ParseFailure::Invalid);
+                        }
+                        let key = self.parse_string()?;
+                        self.skip_whitespace();
+                        if self.peek() != Some(b':') {
+                            return Err(ParseFailure::Invalid);
+                        }
+                        self.pos += 1;
+                        stack.push(ParseFrame::Object {
+                            pairs: Vec::new(),
+                            current_key: key,
+                        });
+                        continue;
+                    }
+                }
+                Some(b'[') => {
+                    if stack.len() >= MAX_NESTING_DEPTH {
+                        return Err(ParseFailure::Invalid);
+                    }
+                    self.pos += 1;
+                    self.skip_whitespace();
+                    if self.peek() == Some(b']') {
+                        self.pos += 1;
+                        JsonValue::List(Vec::new())
+                    } else {
+                        stack.push(ParseFrame::List(Vec::new()));
+                        continue;
+                    }
+                }
+                Some(b'"') => JsonValue::Text(self.parse_string()?),
+                Some(b't') => self.parse_literal("true", JsonValue::Bool(true))?,
+                Some(b'f') => self.parse_literal("false", JsonValue::Bool(false))?,
+                Some(b'n') => self.parse_literal("null", JsonValue::Null)?,
+                Some(b'N') => self.parse_literal("NaN", JsonValue::Float(f64::NAN))?,
+                Some(b'I') => self.parse_literal("Infinity", JsonValue::Float(f64::INFINITY))?,
+                Some(b'-') | Some(b'0'..=b'9') => self.parse_number()?,
+                _ => return Err(ParseFailure::Invalid),
+            };
+
+            loop {
+                let Some(frame) = stack.pop() else {
+                    return Ok(value);
+                };
+                match frame {
+                    ParseFrame::List(mut items) => {
+                        items.push(value);
+                        self.skip_whitespace();
+                        match self.peek() {
+                            Some(b',') => {
+                                self.pos += 1;
+                                stack.push(ParseFrame::List(items));
+                                break;
+                            }
+                            Some(b']') => {
+                                self.pos += 1;
+                                value = JsonValue::List(items);
+                            }
+                            _ => return Err(ParseFailure::Invalid),
+                        }
+                    }
+                    ParseFrame::Object {
+                        mut pairs,
+                        current_key,
+                    } => {
+                        if self.refuse_duplicates {
+                            pairs.push((current_key, value));
+                        } else {
+                            // The sampling reading keeps the standing pair and
+                            // replaces its value, as a Python dict does.
+                            match pairs.iter_mut().find(|(name, _)| *name == current_key) {
+                                Some((_, standing)) => *standing = value,
+                                None => pairs.push((current_key, value)),
+                            }
+                        }
+                        self.skip_whitespace();
+                        match self.peek() {
+                            Some(b',') => {
+                                self.pos += 1;
+                                self.skip_whitespace();
+                                if self.peek() != Some(b'"') {
+                                    return Err(ParseFailure::Invalid);
+                                }
+                                let next_key = self.parse_string()?;
+                                self.skip_whitespace();
+                                if self.peek() != Some(b':') {
+                                    return Err(ParseFailure::Invalid);
+                                }
+                                self.pos += 1;
+                                stack.push(ParseFrame::Object {
+                                    pairs,
+                                    current_key: next_key,
+                                });
+                                break;
+                            }
+                            Some(b'}') => {
+                                self.pos += 1;
+                                if self.refuse_duplicates {
+                                    // The duplicate check stands at the close of the object,
+                                    // so an inner object is checked before the object that
+                                    // carries it, and the first key that stands twice in
+                                    // written order is the key named. This matches the pair
+                                    // preserving hook exactly.
+                                    let mut seen: Vec<&str> = Vec::with_capacity(pairs.len());
+                                    for (key, _) in &pairs {
+                                        if seen.contains(&key.as_str()) {
+                                            return Err(ParseFailure::DuplicateKey(key.clone()));
+                                        }
+                                        seen.push(key.as_str());
+                                    }
+                                }
+                                value = JsonValue::Object(pairs);
+                            }
+                            _ => return Err(ParseFailure::Invalid),
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -242,96 +396,6 @@ impl<'a> Parser<'a> {
         } else {
             Err(ParseFailure::Invalid)
         }
-    }
-
-    fn parse_list(&mut self, depth: usize) -> Result<JsonValue, ParseFailure> {
-        if depth >= MAX_NESTING_DEPTH {
-            return Err(ParseFailure::Invalid);
-        }
-        self.pos += 1;
-        let mut items = Vec::new();
-        self.skip_whitespace();
-        if self.peek() == Some(b']') {
-            self.pos += 1;
-            return Ok(JsonValue::List(items));
-        }
-        loop {
-            let item = self.parse_value(depth + 1)?;
-            items.push(item);
-            self.skip_whitespace();
-            match self.peek() {
-                Some(b',') => {
-                    self.pos += 1;
-                }
-                Some(b']') => {
-                    self.pos += 1;
-                    return Ok(JsonValue::List(items));
-                }
-                _ => return Err(ParseFailure::Invalid),
-            }
-        }
-    }
-
-    fn parse_object(&mut self, depth: usize) -> Result<JsonValue, ParseFailure> {
-        if depth >= MAX_NESTING_DEPTH {
-            return Err(ParseFailure::Invalid);
-        }
-        self.pos += 1;
-        let mut pairs: Vec<(String, JsonValue)> = Vec::new();
-        self.skip_whitespace();
-        if self.peek() == Some(b'}') {
-            self.pos += 1;
-            return Ok(JsonValue::Object(pairs));
-        }
-        loop {
-            self.skip_whitespace();
-            if self.peek() != Some(b'"') {
-                return Err(ParseFailure::Invalid);
-            }
-            let key = self.parse_string()?;
-            self.skip_whitespace();
-            if self.peek() != Some(b':') {
-                return Err(ParseFailure::Invalid);
-            }
-            self.pos += 1;
-            let value = self.parse_value(depth + 1)?;
-            if self.refuse_duplicates {
-                pairs.push((key, value));
-            } else {
-                // The sampling reading keeps the standing pair and
-                // replaces its value, as a Python dict does.
-                match pairs.iter_mut().find(|(name, _)| *name == key) {
-                    Some((_, standing)) => *standing = value,
-                    None => pairs.push((key, value)),
-                }
-            }
-            self.skip_whitespace();
-            match self.peek() {
-                Some(b',') => {
-                    self.pos += 1;
-                }
-                Some(b'}') => {
-                    self.pos += 1;
-                    break;
-                }
-                _ => return Err(ParseFailure::Invalid),
-            }
-        }
-        if self.refuse_duplicates {
-            // The duplicate check stands at the close of the object,
-            // so an inner object is checked before the object that
-            // carries it, and the first key that stands twice in
-            // written order is the key named. This matches the pair
-            // preserving hook exactly.
-            let mut seen: Vec<&str> = Vec::with_capacity(pairs.len());
-            for (key, _) in &pairs {
-                if seen.contains(&key.as_str()) {
-                    return Err(ParseFailure::DuplicateKey(key.clone()));
-                }
-                seen.push(key.as_str());
-            }
-        }
-        Ok(JsonValue::Object(pairs))
     }
 
     fn parse_string(&mut self) -> Result<String, ParseFailure> {
@@ -550,7 +614,7 @@ fn decode(
         python_int_limit,
         tolerate_surrogates,
     };
-    let value = parser.parse_value(0)?;
+    let value = parser.parse_value()?;
     parser.skip_whitespace();
     if parser.pos != parser.bytes.len() {
         return Err(ParseFailure::Invalid);

@@ -129,9 +129,7 @@ fn miss_shape(
     )
 }
 
-fn shapes(
-    misses: &[JsonValue],
-) -> Vec<(
+type MissShape = (
     String,
     String,
     String,
@@ -139,7 +137,9 @@ fn shapes(
     Option<String>,
     Option<String>,
     i64,
-)> {
+);
+
+fn shapes(misses: &[JsonValue]) -> Vec<MissShape> {
     misses.iter().map(miss_shape).collect()
 }
 

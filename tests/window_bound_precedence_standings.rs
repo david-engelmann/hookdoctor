@@ -15,6 +15,7 @@
 //! no production code.
 
 use std::ffi::OsString;
+#[cfg(unix)]
 use std::os::unix::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -192,15 +193,20 @@ fn test_at_the_examination_walk_the_start_bound_stands_read_ahead_of_the_end_bou
 ) {
     let stop_hook = hook("Stop", None, "stopper.sh");
     assert_eq!(
-        examination_refusal(&[stop_hook.clone()], &[], Some("junk"), Some("junk2")),
+        examination_refusal(
+            std::slice::from_ref(&stop_hook),
+            &[],
+            Some("junk"),
+            Some("junk2")
+        ),
         "the window start is not a timestamp"
     );
     assert_eq!(
-        examination_refusal(&[stop_hook.clone()], &[], Some("junk"), None),
+        examination_refusal(std::slice::from_ref(&stop_hook), &[], Some("junk"), None),
         "the window start is not a timestamp"
     );
     assert_eq!(
-        examination_refusal(&[stop_hook.clone()], &[], None, Some("junk2")),
+        examination_refusal(std::slice::from_ref(&stop_hook), &[], None, Some("junk2")),
         "the window end is not a timestamp"
     );
     let guard = hook("PreToolUse", Some("Bash"), "guard.sh");
@@ -215,15 +221,20 @@ fn test_at_the_unconfigured_walk_the_start_bound_stands_read_ahead_of_the_end_bo
 ) {
     let stop_hook = hook("Stop", None, "stopper.sh");
     assert_eq!(
-        unconfigured_refusal(&[stop_hook.clone()], &[], Some("junk"), Some("junk2")),
+        unconfigured_refusal(
+            std::slice::from_ref(&stop_hook),
+            &[],
+            Some("junk"),
+            Some("junk2")
+        ),
         "the window start is not a timestamp"
     );
     assert_eq!(
-        unconfigured_refusal(&[stop_hook.clone()], &[], Some("junk"), None),
+        unconfigured_refusal(std::slice::from_ref(&stop_hook), &[], Some("junk"), None),
         "the window start is not a timestamp"
     );
     assert_eq!(
-        unconfigured_refusal(&[stop_hook.clone()], &[], None, Some("junk2")),
+        unconfigured_refusal(std::slice::from_ref(&stop_hook), &[], None, Some("junk2")),
         "the window end is not a timestamp"
     );
     assert_eq!(
@@ -242,11 +253,21 @@ fn test_a_window_refusal_fires_ahead_of_every_matcher_refusal_at_the_counting_se
 ) {
     let bad_hook = hook("PreToolUse", Some("["), "guard.sh");
     assert_eq!(
-        examination_refusal(&[bad_hook.clone()], &[tool_call(1)], Some("junk"), None),
+        examination_refusal(
+            std::slice::from_ref(&bad_hook),
+            &[tool_call(1)],
+            Some("junk"),
+            None
+        ),
         "the window start is not a timestamp"
     );
     assert_eq!(
-        examination_refusal(&[bad_hook.clone()], &[tool_call(1)], None, Some("junk2")),
+        examination_refusal(
+            std::slice::from_ref(&bad_hook),
+            &[tool_call(1)],
+            None,
+            Some("junk2")
+        ),
         "the window end is not a timestamp"
     );
     let prompt_hook = hook("UserPromptSubmit", Some("["), "prompt.sh");
@@ -256,7 +277,7 @@ fn test_a_window_refusal_fires_ahead_of_every_matcher_refusal_at_the_counting_se
     );
     assert_eq!(
         examination_refusal(
-            &[bad_hook.clone()],
+            std::slice::from_ref(&bad_hook),
             &[tool_call(1), tool_outcome(2)],
             None,
             Some("junk2")
@@ -269,11 +290,21 @@ fn test_a_window_refusal_fires_ahead_of_every_matcher_refusal_at_the_counting_se
     );
     let post_hook = hook("PostToolUse", Some("["), "guard.sh");
     assert_eq!(
-        examination_refusal(&[post_hook.clone()], &[tool_call(1)], Some("junk"), None),
+        examination_refusal(
+            std::slice::from_ref(&post_hook),
+            &[tool_call(1)],
+            Some("junk"),
+            None
+        ),
         "the window start is not a timestamp"
     );
     assert_eq!(
-        examination_refusal(&[post_hook.clone()], &[tool_call(1)], None, Some("junk2")),
+        examination_refusal(
+            std::slice::from_ref(&post_hook),
+            &[tool_call(1)],
+            None,
+            Some("junk2")
+        ),
         "the window end is not a timestamp"
     );
     assert_eq!(
@@ -287,7 +318,7 @@ fn test_the_report_building_takes_the_examination_walk_ahead_of_the_unconfigured
 ) {
     let stop_hook = hook("Stop", None, "stopper.sh");
     let err = build_report(
-        &[stop_hook.clone()],
+        std::slice::from_ref(&stop_hook),
         &[],
         "cfg",
         &[],
@@ -296,13 +327,20 @@ fn test_the_report_building_takes_the_examination_walk_ahead_of_the_unconfigured
     )
     .expect_err("the report building refuses the call");
     assert_eq!(err.message(), "the window start is not a timestamp");
-    let err = build_report(&[stop_hook.clone()], &[], "cfg", &[], None, Some("junk2"))
-        .expect_err("the report building refuses the call");
+    let err = build_report(
+        std::slice::from_ref(&stop_hook),
+        &[],
+        "cfg",
+        &[],
+        None,
+        Some("junk2"),
+    )
+    .expect_err("the report building refuses the call");
     assert_eq!(err.message(), "the window end is not a timestamp");
     let supplied = JsonValue::object(vec![]);
     let err = validate_report(
         &supplied,
-        &[stop_hook.clone()],
+        std::slice::from_ref(&stop_hook),
         &[],
         "cfg",
         &[],
@@ -313,7 +351,7 @@ fn test_the_report_building_takes_the_examination_walk_ahead_of_the_unconfigured
     assert_eq!(err.message(), "the window start is not a timestamp");
     let err = validate_report(
         &supplied,
-        &[stop_hook.clone()],
+        std::slice::from_ref(&stop_hook),
         &[],
         "cfg",
         &[],
@@ -324,7 +362,7 @@ fn test_the_report_building_takes_the_examination_walk_ahead_of_the_unconfigured
     assert_eq!(err.message(), "the window end is not a timestamp");
     let err = validate_evidence(
         &supplied,
-        &[stop_hook.clone()],
+        std::slice::from_ref(&stop_hook),
         &[],
         Some("junk"),
         Some("junk2"),
@@ -333,7 +371,7 @@ fn test_the_report_building_takes_the_examination_walk_ahead_of_the_unconfigured
     assert_eq!(err.message(), "the window start is not a timestamp");
     let err = hookdoctor::examine::validate_markdown(
         b"{}",
-        &[stop_hook.clone()],
+        std::slice::from_ref(&stop_hook),
         &[],
         "cfg",
         &[],
@@ -342,12 +380,23 @@ fn test_the_report_building_takes_the_examination_walk_ahead_of_the_unconfigured
     )
     .expect_err("the validation refuses the call");
     assert_eq!(err.message(), "the window start is not a timestamp");
-    let err = build_report(&[stop_hook.clone()], &[], "cfg", &[], Some("junk"), None)
-        .expect_err("the report building refuses the call");
+    let err = build_report(
+        std::slice::from_ref(&stop_hook),
+        &[],
+        "cfg",
+        &[],
+        Some("junk"),
+        None,
+    )
+    .expect_err("the report building refuses the call");
     assert_eq!(err.message(), "the window start is not a timestamp");
-    let err =
-        hookdoctor::examine::build_evidence(&[stop_hook.clone()], &[], Some("junk"), Some("junk2"))
-            .expect_err("the evidence building refuses the call");
+    let err = hookdoctor::examine::build_evidence(
+        std::slice::from_ref(&stop_hook),
+        &[],
+        Some("junk"),
+        Some("junk2"),
+    )
+    .expect_err("the evidence building refuses the call");
     assert_eq!(err.message(), "the window start is not a timestamp");
     let err = validate_evidence(&supplied, &[stop_hook], &[], None, Some("junk2"))
         .expect_err("the validation refuses the call");
@@ -419,29 +468,32 @@ fn test_at_the_door_the_configuration_ingestion_and_the_session_ingestion_and_th
     );
     assert_refusal(&run, "the session file could not be read");
 
-    let dir = door_dir("raw-byte-label");
-    let config = dir.join("settings.json");
-    std::fs::write(&config, SETTINGS).expect("the settings document writes");
-    let session = dir.join("session.jsonl");
-    std::fs::write(&session, "").expect("the session document writes");
-    let run = run_call(
-        &dir,
-        vec![
-            word("--config"),
-            config.into_os_string(),
-            word("--session"),
-            session.into_os_string(),
-            word("--output"),
-            dir.join("output.json").into_os_string(),
-            word("--report"),
-            dir.join("report.md").into_os_string(),
-            word("--session-label"),
-            OsString::from_vec(vec![0xff]),
-            word("--window-start"),
-            word("junk"),
-        ],
-    );
-    assert_refusal(&run, "a session label is not UTF-8 text");
+    #[cfg(unix)]
+    {
+        let dir = door_dir("raw-byte-label");
+        let config = dir.join("settings.json");
+        std::fs::write(&config, SETTINGS).expect("the settings document writes");
+        let session = dir.join("session.jsonl");
+        std::fs::write(&session, "").expect("the session document writes");
+        let run = run_call(
+            &dir,
+            vec![
+                word("--config"),
+                config.into_os_string(),
+                word("--session"),
+                session.into_os_string(),
+                word("--output"),
+                dir.join("output.json").into_os_string(),
+                word("--report"),
+                dir.join("report.md").into_os_string(),
+                word("--session-label"),
+                OsString::from_vec(vec![0xff]),
+                word("--window-start"),
+                word("junk"),
+            ],
+        );
+        assert_refusal(&run, "a session label is not UTF-8 text");
+    }
 
     let dir = door_dir("label-count-mismatch");
     let config = dir.join("settings.json");
@@ -511,29 +563,32 @@ fn test_at_the_door_the_configuration_ingestion_and_the_session_ingestion_and_th
     );
     assert_refusal(&run, "the session file could not be read");
 
-    let dir = door_dir("config-label-raw-byte");
-    let config = dir.join("settings.json");
-    std::fs::write(&config, SETTINGS).expect("the settings document writes");
-    let session = dir.join("session.jsonl");
-    std::fs::write(&session, "").expect("the session document writes");
-    let run = run_call(
-        &dir,
-        vec![
-            word("--config"),
-            config.into_os_string(),
-            word("--session"),
-            session.into_os_string(),
-            word("--output"),
-            dir.join("output.json").into_os_string(),
-            word("--report"),
-            dir.join("report.md").into_os_string(),
-            word("--config-label"),
-            OsString::from_vec(vec![0xff]),
-            word("--window-start"),
-            word("junk"),
-        ],
-    );
-    assert_refusal(&run, "the configuration label is not UTF-8 text");
+    #[cfg(unix)]
+    {
+        let dir = door_dir("config-label-raw-byte");
+        let config = dir.join("settings.json");
+        std::fs::write(&config, SETTINGS).expect("the settings document writes");
+        let session = dir.join("session.jsonl");
+        std::fs::write(&session, "").expect("the session document writes");
+        let run = run_call(
+            &dir,
+            vec![
+                word("--config"),
+                config.into_os_string(),
+                word("--session"),
+                session.into_os_string(),
+                word("--output"),
+                dir.join("output.json").into_os_string(),
+                word("--report"),
+                dir.join("report.md").into_os_string(),
+                word("--config-label"),
+                OsString::from_vec(vec![0xff]),
+                word("--window-start"),
+                word("junk"),
+            ],
+        );
+        assert_refusal(&run, "the configuration label is not UTF-8 text");
+    }
 
     let dir = door_dir("malformed-config");
     let config = dir.join("settings.json");
