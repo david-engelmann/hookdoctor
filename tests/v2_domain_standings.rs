@@ -234,9 +234,12 @@ fn test_v2_parses_all_five_handler_types_and_refuses_invalid_entries() {
         r#"{"hooks":{"PreToolUse":[{"hooks":[{"command":"./a.sh","timeout":-0.5}]}]}}"#,
         r#"{"hooks":{"PreToolUse":[{"hooks":[{"command":"./a.sh","timeout":"10"}]}]}}"#,
         r#"{"hooks":{"PreToolUse":[{"hooks":[{"command":"./a.sh","timeout":true}]}]}}"#,
+        r#"{"hooks":{"PreToolUse":[{"hooks":[{"command":"./a.sh","timeout":null}]}]}}"#,
         r#"{"hooks":{"PreToolUse":[{"hooks":[{"type":"prompt","prompt":"ok","model":""}]}]}}"#,
         r#"{"hooks":{"PreToolUse":[{"hooks":[{"type":"prompt","prompt":"ok","model":7}]}]}}"#,
+        r#"{"hooks":{"PreToolUse":[{"hooks":[{"type":"prompt","prompt":"ok","model":null}]}]}}"#,
         r#"{"hooks":{"PreToolUse":[{"hooks":[{"type":"http","url":"https://x.test","headers":["bad"]}]}]}}"#,
+        r#"{"hooks":{"PreToolUse":[{"hooks":[{"type":"http","url":"https://x.test","headers":null}]}]}}"#,
         r#"{"hooks":{"PreToolUse":[{"hooks":[{"type":"http","url":"https://x.test","headers":{"X-A":123}}]}]}}"#,
         r#"{"hooks":{"PreToolUse":[{"hooks":[{"type":"http","url":"https://x.test","headers":{"X-A":null}}]}]}}"#,
     ];
@@ -246,6 +249,24 @@ fn test_v2_parses_all_five_handler_types_and_refuses_invalid_entries() {
             "invalid optional field must refuse for {doc}"
         );
     }
+
+    let wildcard_hooks = parse_hooks_v2_text(
+        r#"{"hooks":{"PreToolUse":[{"matcher":"*","hooks":[{"command":"./any-tool.sh"}]}]}}"#,
+    )
+    .expect("wildcard matcher parses");
+    assert_eq!(wildcard_hooks.len(), 1);
+    assert_eq!(wildcard_hooks[0].matcher.as_deref(), Some("*"));
+    let wildcard_session = [
+        r#"{"type":"assistant","timestamp":"2026-03-01T09:00:00Z","message":{"content":[{"type":"tool_use","id":"w1","name":"Bash"},{"type":"tool_use","id":"w2","name":"Write"}]}}"#,
+        r#"{"type":"user","timestamp":"2026-03-01T09:00:01Z","message":{"content":[{"type":"tool_result","tool_use_id":"w1","is_error":false,"content":"ok"},{"type":"tool_result","tool_use_id":"w2","is_error":false,"content":"ok"}]}}"#,
+    ]
+    .join("\n");
+    let wildcard_records =
+        parse_session_v2_text(&wildcard_session, 0).expect("wildcard session parses");
+    let wildcard_exam = examine_hooks_v2(&wildcard_hooks, &wildcard_records, None, None, &[], &[])
+        .expect("wildcard exam succeeds");
+    assert_eq!(wildcard_exam.verdicts[0].matched_calls, 2);
+    assert_eq!(wildcard_exam.verdicts[0].ran_count, 2);
 
     for non_finite in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
         let entry = JsonValue::object(vec![
@@ -411,6 +432,131 @@ fn test_v2_examines_all_modern_lifecycle_events_with_subjects_and_effects() {
 
     assert_eq!(verdict_for("./stop-fail-rate.sh").matched_calls, 1);
     assert_eq!(verdict_for("./stop-fail-any.sh").matched_calls, 2);
+
+    let prompt_agent_denial_hooks = parse_hooks_v2_text(
+        r#"{
+            "hooks": {
+                "PreToolUse": [
+                    {
+                        "matcher": "Bash",
+                        "hooks": [
+                            {"type": "prompt", "prompt": "exit 1"},
+                            {"type": "agent", "prompt": "other-guard.sh"},
+                            {"command": "./named-guard.sh"}
+                        ]
+                    }
+                ]
+            }
+        }"#,
+    )
+    .expect("prompt agent denial hooks parse");
+    let denial_session = [
+        r#"{"type":"assistant","timestamp":"2026-03-01T10:10:00Z","message":{"content":[{"type":"tool_use","id":"d1","name":"Bash"},{"type":"tool_use","id":"d2","name":"Bash"}]}}"#,
+        r#"{"type":"user","timestamp":"2026-03-01T10:10:01Z","message":{"content":[{"type":"tool_result","tool_use_id":"d1","is_error":true,"content":"command failed with exit 1"},{"type":"tool_result","tool_use_id":"d2","is_error":true,"content":"denied by other-guard.sh"}]}}"#,
+    ]
+    .join("\n");
+    let denial_records = parse_session_v2_text(&denial_session, 0).expect("denial session parses");
+    let denial_exam = examine_hooks_v2(
+        &prompt_agent_denial_hooks,
+        &denial_records,
+        None,
+        None,
+        &[],
+        &[],
+    )
+    .expect("denial exam succeeds");
+    assert_eq!(denial_exam.verdicts[0].denial, 0);
+    assert_eq!(
+        denial_exam.verdicts[0].outcome,
+        AuditOutcomeV2::FiringWithoutEffect
+    );
+    assert_eq!(denial_exam.verdicts[1].denial, 0);
+    assert_eq!(
+        denial_exam.verdicts[1].outcome,
+        AuditOutcomeV2::FiringWithoutEffect
+    );
+    assert_eq!(denial_exam.verdicts[2].denial, 0);
+
+    let named_cmd_session = [
+        r#"{"type":"assistant","timestamp":"2026-03-01T10:11:00Z","message":{"content":[{"type":"tool_use","id":"d3","name":"Bash"}]}}"#,
+        r#"{"type":"user","timestamp":"2026-03-01T10:11:01Z","message":{"content":[{"type":"tool_result","tool_use_id":"d3","is_error":true,"content":"blocked by ./named-guard.sh"}]}}"#,
+    ]
+    .join("\n");
+    let named_cmd_records =
+        parse_session_v2_text(&named_cmd_session, 0).expect("named cmd session parses");
+    let named_cmd_exam = examine_hooks_v2(
+        &prompt_agent_denial_hooks,
+        &named_cmd_records,
+        None,
+        None,
+        &[],
+        &[],
+    )
+    .expect("named cmd exam succeeds");
+    assert_eq!(named_cmd_exam.verdicts[0].denial, 0);
+    assert_eq!(named_cmd_exam.verdicts[1].denial, 0);
+    assert_eq!(named_cmd_exam.verdicts[2].denial, 1);
+    assert_eq!(named_cmd_exam.verdicts[2].outcome, AuditOutcomeV2::Firing);
+
+    let post_only_hooks = parse_hooks_v2_text(
+        r#"{"hooks":{"PostToolUse":[{"matcher":"Bash","hooks":[{"command":"./post-only.sh"}]}]}}"#,
+    )
+    .expect("post only hooks parse");
+    let post_error_session = [
+        r#"{"type":"assistant","timestamp":"2026-03-01T10:12:00Z","message":{"content":[{"type":"tool_use","id":"pe1","name":"Bash"}]}}"#,
+        r#"{"type":"user","timestamp":"2026-03-01T10:12:01Z","message":{"content":[{"type":"tool_result","tool_use_id":"pe1","is_error":true,"content":"exit 1"}]}}"#,
+    ]
+    .join("\n");
+    let post_error_records =
+        parse_session_v2_text(&post_error_session, 0).expect("post error session parses");
+    let static_note = vec![StaticFinding {
+        severity: StaticSeverity::Warning,
+        code: "HD-W010".to_string(),
+        message: "Synthetic warning".to_string(),
+        hook_id: None,
+        path: None,
+    }];
+    let post_exam_with_findings = examine_hooks_v2(
+        &post_only_hooks,
+        &post_error_records,
+        None,
+        None,
+        &[],
+        &static_note,
+    )
+    .expect("post exam with static findings succeeds");
+    assert_eq!(post_exam_with_findings.verdicts[0].matched_calls, 1);
+    assert_eq!(post_exam_with_findings.verdicts[0].ran_count, 1);
+    assert_eq!(
+        post_exam_with_findings.verdicts[0].outcome,
+        AuditOutcomeV2::FiringWithoutEffect
+    );
+    let post_report_with_findings = build_report_v2(
+        &post_only_hooks,
+        &post_error_records,
+        "settings.json",
+        &["session.jsonl".to_string()],
+        None,
+        None,
+        &static_note,
+    )
+    .expect("post report with findings builds");
+    assert_eq!(
+        post_report_with_findings.get("format"),
+        Some(&JsonValue::text(REPORT_FORMAT_V2))
+    );
+    let post_entries = post_report_with_findings
+        .get("hooks")
+        .and_then(JsonValue::as_list)
+        .expect("post entries");
+    assert_eq!(
+        post_entries[0].get("class"),
+        Some(&JsonValue::text("firing-without-effect"))
+    );
+    assert_eq!(
+        post_entries[0].get("matched_calls"),
+        Some(&JsonValue::Int(1))
+    );
 }
 
 #[test]
@@ -596,6 +742,61 @@ fn test_v2_ingests_hook_progress_records_and_deduplicates_against_attachments() 
         .expect("pa slice exam succeeds");
     assert_eq!(exam_pa_slice.verdicts[0].ran_count, 1);
     assert_eq!(exam_pa_slice.verdicts[1].ran_count, 1);
+
+    let distinct_calls_session = [
+        r#"{"type":"progress","timestamp":"2026-03-01T11:11:00Z","data":{"type":"hook_progress","hookEvent":"PreToolUse","command":"./guard.sh","toolUseID":"c1"}}"#,
+        r#"{"type":"progress","timestamp":"2026-03-01T11:11:00Z","data":{"type":"hook_progress","hookEvent":"PreToolUse","command":"./guard.sh","toolUseID":"c2"}}"#,
+        r#"{"type":"attachment","timestamp":"2026-03-01T11:11:00Z","attachment":{"type":"hook_blocking_error","hookEvent":"PreToolUse","command":"./guard.sh","toolUseID":"c1","content":"blocked c1"}}"#,
+        r#"{"type":"attachment","timestamp":"2026-03-01T11:11:00Z","attachment":{"type":"hook_success","hookEvent":"PreToolUse","command":"./guard.sh","toolUseID":"c2","content":"ok c2"}}"#,
+    ]
+    .join("\n");
+    let distinct_records =
+        parse_session_v2_text(&distinct_calls_session, 0).expect("distinct calls parse");
+    assert_eq!(distinct_records.len(), 2);
+    assert!(!distinct_records[0].from_progress);
+    assert!(!distinct_records[1].from_progress);
+    let distinct_exam = examine_hooks_v2(&hooks, &distinct_records, None, None, &[], &[])
+        .expect("distinct calls exam succeeds");
+    assert_eq!(distinct_exam.verdicts[0].ran_count, 2);
+    assert_eq!(distinct_exam.verdicts[0].denial, 1);
+    assert_eq!(distinct_exam.verdicts[0].consumed_output, 1);
+
+    let distinct_progress_only = [
+        r#"{"type":"progress","timestamp":"2026-03-01T11:12:00Z","data":{"type":"hook_progress","hookEvent":"PreToolUse","command":"./guard.sh","toolUseID":"c1"}}"#,
+        r#"{"type":"progress","timestamp":"2026-03-01T11:12:00Z","data":{"type":"hook_progress","hookEvent":"PreToolUse","command":"./guard.sh","toolUseID":"c2"}}"#,
+    ]
+    .join("\n");
+    let distinct_prog_records =
+        parse_session_v2_text(&distinct_progress_only, 0).expect("distinct progress parses");
+    assert_eq!(distinct_prog_records.len(), 2);
+    let distinct_prog_exam = examine_hooks_v2(&hooks, &distinct_prog_records, None, None, &[], &[])
+        .expect("distinct progress exam succeeds");
+    assert_eq!(distinct_prog_exam.verdicts[0].ran_count, 2);
+
+    let mut distinct_slice = parse_session_v2_text(
+        r#"{"type":"progress","timestamp":"2026-03-01T11:13:00Z","data":{"type":"hook_progress","hookEvent":"PreToolUse","command":"./guard.sh","toolUseID":"c1"}}"#,
+        0,
+    )
+    .expect("slice c1 progress");
+    distinct_slice.extend(
+        parse_session_v2_text(
+            r#"{"type":"attachment","timestamp":"2026-03-01T11:13:00Z","attachment":{"type":"hook_success","hookEvent":"PreToolUse","command":"./guard.sh","toolUseID":"c2","content":"ok c2"}}"#,
+            0,
+        )
+        .expect("slice c2 attachment"),
+    );
+    let distinct_slice_exam = examine_hooks_v2(&hooks, &distinct_slice, None, None, &[], &[])
+        .expect("distinct slice exam succeeds");
+    assert_eq!(distinct_slice_exam.verdicts[0].ran_count, 2);
+
+    let one_sided_id = [
+        r#"{"type":"progress","timestamp":"2026-03-01T11:14:00Z","data":{"type":"hook_progress","hookEvent":"PreToolUse","command":"./guard.sh"}}"#,
+        r#"{"type":"attachment","timestamp":"2026-03-01T11:14:00Z","attachment":{"type":"hook_blocking_error","hookEvent":"PreToolUse","command":"./guard.sh","toolUseID":"c1","content":"blocked"}}"#,
+    ]
+    .join("\n");
+    let one_sided_records = parse_session_v2_text(&one_sided_id, 0).expect("one sided id parses");
+    assert_eq!(one_sided_records.len(), 1);
+    assert!(!one_sided_records[0].from_progress);
 }
 
 #[test]
@@ -707,6 +908,24 @@ fn test_v2_discovers_session_files_recursively_sorted_and_refuses_symlinks_and_b
     let missing = dir.path().join("does-not-exist");
     assert!(discover_session_files(&missing).is_err());
 
+    let dotfile_root = dir.path().join("dotfile_sessions");
+    std::fs::create_dir_all(&dotfile_root).expect("mkdir dotfile_sessions");
+    std::fs::write(dotfile_root.join(".jsonl"), "{}\n").expect("write literal .jsonl");
+    std::fs::write(dotfile_root.join("a.jsonl"), "{}\n").expect("write a.jsonl");
+    let dot_discovered = discover_session_files(&dotfile_root).expect("dotfile discovery");
+    let dot_rels: Vec<String> = dot_discovered
+        .iter()
+        .map(|p| {
+            p.strip_prefix(&dotfile_root)
+                .expect("under dotfile_root")
+                .components()
+                .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+                .join("/")
+        })
+        .collect();
+    assert_eq!(dot_rels, vec![".jsonl", "a.jsonl"]);
+
     let regular_file = root.join("z_root.jsonl");
     assert!(discover_session_files(&regular_file).is_err());
 
@@ -770,7 +989,7 @@ fn test_v2_composes_window_start_from_since_and_config_mtime_and_filters_prior_r
         .duration_since(std::time::UNIX_EPOCH)
         .expect("after unix epoch");
     let expected_mtime_micros =
-        duration.as_secs() as i128 * 1_000_000 + duration.subsec_micros() as i128;
+        duration.as_secs() as i128 * 1_000_000 + (duration.subsec_nanos() as i128 + 999) / 1_000;
     let expected_mtime_utc = format_instant_utc(expected_mtime_micros);
 
     assert_eq!(
@@ -909,6 +1128,53 @@ fn test_v2_composes_window_start_from_since_and_config_mtime_and_filters_prior_r
         exam.verdicts[0].last_ran_at.as_deref(),
         Some(after_ts.as_str())
     );
+
+    let sub_us_cfg = dir.path().join("sub_us.json");
+    std::fs::write(&sub_us_cfg, config_text).expect("write sub_us");
+    let base_secs: u64 = 1_700_004_000;
+    let sub_us_time = std::time::UNIX_EPOCH + std::time::Duration::new(base_secs, 500);
+    std::fs::File::options()
+        .write(true)
+        .open(&sub_us_cfg)
+        .expect("open sub_us")
+        .set_modified(sub_us_time)
+        .expect("set sub_us mtime");
+    let read_back = std::fs::metadata(&sub_us_cfg)
+        .expect("sub_us metadata")
+        .modified()
+        .expect("sub_us modified")
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("sub_us after epoch");
+    if read_back.subsec_nanos() != read_back.subsec_micros() * 1_000 {
+        let ceil_micros = read_back.as_secs() as i128 * 1_000_000
+            + (read_back.subsec_nanos() as i128 + 999) / 1_000;
+        let floor_micros =
+            read_back.as_secs() as i128 * 1_000_000 + read_back.subsec_micros() as i128;
+        assert_eq!(ceil_micros, floor_micros + 1);
+        assert_eq!(
+            compose_window_start(None, &[sub_us_cfg.as_path()], true).expect("sub_us ceil"),
+            Some(format_instant_utc(ceil_micros))
+        );
+    }
+    let carry_time = std::time::UNIX_EPOCH + std::time::Duration::new(base_secs, 999_999_500);
+    std::fs::File::options()
+        .write(true)
+        .open(&sub_us_cfg)
+        .expect("open carry")
+        .set_modified(carry_time)
+        .expect("set carry mtime");
+    let carry_back = std::fs::metadata(&sub_us_cfg)
+        .expect("carry metadata")
+        .modified()
+        .expect("carry modified")
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("carry after epoch");
+    if carry_back.as_secs() == base_secs && carry_back.subsec_nanos() > 999_999_000 {
+        assert_eq!(
+            compose_window_start(None, &[sub_us_cfg.as_path()], true).expect("carry ceil"),
+            Some(format_instant_utc((base_secs as i128 + 1) * 1_000_000))
+        );
+    }
 }
 
 #[test]
@@ -1395,6 +1661,46 @@ fn test_v2_emits_report_evidence_and_markdown_v2_without_prompt_agent_collision(
         Some(&JsonValue::text(REPORT_FORMAT_V2))
     );
 
+    let project_cmd_path = dir.path().join("project_cmd.json");
+    std::fs::write(
+        &project_cmd_path,
+        r#"{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"command":"./proj-cmd.sh"}]}]}}"#,
+    )
+    .expect("write project cmd");
+    let project_cmd_hooks =
+        load_layered_configs(&[("project", project_cmd_path.as_path())]).expect("project cmd load");
+    assert_eq!(project_cmd_hooks[0].hook_type, HookType::Command);
+    assert_eq!(project_cmd_hooks[0].config_layer, ConfigLayer::Project);
+    let project_cmd_report = build_report_v2(
+        &project_cmd_hooks,
+        &[],
+        "project.json",
+        &sources,
+        None,
+        None,
+        &[],
+    )
+    .expect("project layer promotes report to v2");
+    assert_eq!(
+        project_cmd_report.get("format"),
+        Some(&JsonValue::text(REPORT_FORMAT_V2))
+    );
+    let project_cmd_entries = project_cmd_report
+        .get("hooks")
+        .and_then(JsonValue::as_list)
+        .expect("project cmd hooks list");
+    assert_eq!(
+        project_cmd_entries[0].get("config_layer"),
+        Some(&JsonValue::text("project"))
+    );
+    let project_cmd_evidence =
+        build_evidence_v2(&project_cmd_hooks, &[], &sources, None, None, &[])
+            .expect("project layer promotes evidence to v2");
+    assert_eq!(
+        project_cmd_evidence.get("format"),
+        Some(&JsonValue::text(EVIDENCE_FORMAT_V2))
+    );
+
     let prompt_only_hooks = parse_hooks_v2_text(
         r#"{
             "hooks": {
@@ -1707,6 +2013,90 @@ fn test_v2_validators_accept_genuine_outputs_and_refuse_mutations() {
     let missing_key_evidence = without_key(&evidence, "unconfigured");
     assert!(validate_evidence_v2(
         &missing_key_evidence,
+        &hooks,
+        &records,
+        &sources,
+        None,
+        None,
+        &findings,
+    )
+    .is_err());
+
+    let dup_top_report = JsonValue::Object(
+        report
+            .as_object()
+            .expect("report object")
+            .iter()
+            .map(|(k, v)| {
+                if k == "window" {
+                    ("format".to_string(), JsonValue::text(REPORT_FORMAT_V2))
+                } else {
+                    (k.clone(), v.clone())
+                }
+            })
+            .collect(),
+    );
+    assert_eq!(dup_top_report, report);
+    assert!(validate_report_v2(
+        &dup_top_report,
+        &hooks,
+        &records,
+        "settings.json",
+        &sources,
+        None,
+        None,
+        &findings,
+    )
+    .is_err());
+
+    let dup_window = JsonValue::Object(vec![
+        ("start".to_string(), JsonValue::Null),
+        ("start".to_string(), JsonValue::Null),
+    ]);
+    let dup_nested_report = with_mutated_key(&report, "window", dup_window.clone());
+    assert_eq!(dup_nested_report, report);
+    assert!(validate_report_v2(
+        &dup_nested_report,
+        &hooks,
+        &records,
+        "settings.json",
+        &sources,
+        None,
+        None,
+        &findings,
+    )
+    .is_err());
+
+    let dup_top_evidence = JsonValue::Object(
+        evidence
+            .as_object()
+            .expect("evidence object")
+            .iter()
+            .map(|(k, v)| {
+                if k == "window" {
+                    ("format".to_string(), JsonValue::text(EVIDENCE_FORMAT_V2))
+                } else {
+                    (k.clone(), v.clone())
+                }
+            })
+            .collect(),
+    );
+    assert_eq!(dup_top_evidence, evidence);
+    assert!(validate_evidence_v2(
+        &dup_top_evidence,
+        &hooks,
+        &records,
+        &sources,
+        None,
+        None,
+        &findings,
+    )
+    .is_err());
+
+    let dup_nested_evidence = with_mutated_key(&evidence, "window", dup_window);
+    assert_eq!(dup_nested_evidence, evidence);
+    assert!(validate_evidence_v2(
+        &dup_nested_evidence,
         &hooks,
         &records,
         &sources,

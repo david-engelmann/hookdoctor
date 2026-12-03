@@ -267,17 +267,19 @@ fn denial_attribution(chars: &[char]) -> Option<String> {
     None
 }
 
-/// Apply the denial reading of HD2-5 to one outcome text against a hook target.
-pub(crate) fn denial_by_target_text(target: &str, text: &str) -> bool {
+/// Apply the denial reading of HD2-5 to one outcome text against an optional hook identifier.
+pub(crate) fn denial_by_target_text(target: Option<&str>, text: &str) -> bool {
     let lowered = text.to_lowercase();
     let lowered_chars: Vec<char> = lowered.chars().collect();
     if negated_denial_present(&lowered_chars) {
         return false;
     }
     let attribution = denial_attribution(&lowered_chars);
-    if text.contains(target) {
-        return attribution.is_none()
-            || attribution.as_deref() == Some(target.to_lowercase().as_str());
+    if let Some(target) = target {
+        if text.contains(target) {
+            return attribution.is_none()
+                || attribution.as_deref() == Some(target.to_lowercase().as_str());
+        }
     }
     if !denial_word_present(&lowered) {
         return false;
@@ -287,7 +289,7 @@ pub(crate) fn denial_by_target_text(target: &str, text: &str) -> bool {
 
 /// Apply the denial reading of HD2-5 to one outcome text.
 fn denial_by_outcome_text(hook: &HookConfig, text: &str) -> bool {
-    denial_by_target_text(&hook.command, text)
+    denial_by_target_text(Some(&hook.command), text)
 }
 
 /// Decide whether a run record name is this hook own name form.

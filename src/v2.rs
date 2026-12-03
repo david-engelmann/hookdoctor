@@ -333,7 +333,7 @@ fn first_non_empty_field(object: &JsonValue, keys: &[&str]) -> Option<String> {
 
 fn parse_optional_timeout(entry: &JsonValue) -> Result<Option<f64>, HookdoctorError> {
     match entry.get("timeout") {
-        None | Some(JsonValue::Null) => Ok(None),
+        None => Ok(None),
         Some(JsonValue::Int(integer)) => {
             let value = *integer as f64;
             if value.is_finite() && value > 0.0 {
@@ -367,7 +367,7 @@ fn parse_optional_timeout(entry: &JsonValue) -> Result<Option<f64>, HookdoctorEr
 
 fn parse_optional_model(entry: &JsonValue) -> Result<Option<String>, HookdoctorError> {
     match entry.get("model") {
-        None | Some(JsonValue::Null) => Ok(None),
+        None => Ok(None),
         Some(JsonValue::Text(text)) if !text.is_empty() => Ok(Some(text.clone())),
         Some(_) => Err(HookdoctorError::new(
             "a hook entry carries an invalid model",
@@ -377,7 +377,7 @@ fn parse_optional_model(entry: &JsonValue) -> Result<Option<String>, HookdoctorE
 
 fn parse_optional_headers(entry: &JsonValue) -> Result<BTreeMap<String, String>, HookdoctorError> {
     match entry.get("headers") {
-        None | Some(JsonValue::Null) => Ok(BTreeMap::new()),
+        None => Ok(BTreeMap::new()),
         Some(JsonValue::Object(pairs)) => {
             let mut headers = BTreeMap::new();
             for (key, value) in pairs {
@@ -457,7 +457,7 @@ pub fn parse_hooks_v2(
                 }
             };
             if let Some(pattern) = &matcher {
-                if !pattern.is_empty() && !regexlite::pattern_compiles(pattern) {
+                if !pattern.is_empty() && pattern != "*" && !regexlite::pattern_compiles(pattern) {
                     return Err(HookdoctorError::new("a matcher is not a valid pattern"));
                 }
             }
@@ -565,7 +565,10 @@ fn walk_session_dir(
         if file_type.is_dir() {
             walk_session_dir(root, &path, collected)?;
         } else if file_type.is_file() {
-            let is_jsonl = path.extension().and_then(|ext| ext.to_str()) == Some("jsonl");
+            let is_jsonl = path
+                .file_name()
+                .map(|name| name.to_string_lossy().ends_with(".jsonl"))
+                .unwrap_or(false);
             if is_jsonl {
                 let rel_key = normalized_relative_path(root, &path);
                 collected.push((rel_key, path));
@@ -593,13 +596,22 @@ pub fn discover_session_files(dir: &Path) -> Result<Vec<PathBuf>, HookdoctorErro
     }
     let mut collected: Vec<(String, PathBuf)> = Vec::new();
     walk_session_dir(&normalized_root, &normalized_root, &mut collected)?;
-    collected.sort_by(|left, right| left.0.cmp(&right.0));
+    collected
+        .sort_by(|left, right| (&left.0, left.1.as_os_str()).cmp(&(&right.0, right.1.as_os_str())));
     Ok(collected.into_iter().map(|(_, path)| path).collect())
 }
 
 fn system_time_to_micros(time: SystemTime) -> i128 {
     match time.duration_since(UNIX_EPOCH) {
-        Ok(duration) => duration.as_secs() as i128 * 1_000_000 + duration.subsec_micros() as i128,
+        Ok(duration) => {
+            let mut secs = duration.as_secs() as i128;
+            let mut micros = (duration.subsec_nanos() as i128 + 999) / 1_000;
+            if micros == 1_000_000 {
+                secs += 1;
+                micros = 0;
+            }
+            secs * 1_000_000 + micros
+        }
         Err(error) => {
             let duration = error.duration();
             -(duration.as_secs() as i128 * 1_000_000 + duration.subsec_micros() as i128)
@@ -919,6 +931,35 @@ impl DedupHandlerType {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DedupMeta {
+    handler_type: DedupHandlerType,
+    tool_use_id: Option<String>,
+}
+
+impl DedupMeta {
+    fn from_record(record: &TraceRecordV2) -> Self {
+        let tool_use_id = record
+            .base
+            .call_id
+            .as_deref()
+            .filter(|value| !value.is_empty())
+            .map(str::to_string);
+        DedupMeta {
+            handler_type: DedupHandlerType::from_record(record),
+            tool_use_id,
+        }
+    }
+
+    fn compatible_with(&self, other: &Self) -> bool {
+        let id_compatible = match (&self.tool_use_id, &other.tool_use_id) {
+            (Some(left), Some(right)) => left == right,
+            _ => true,
+        };
+        id_compatible && self.handler_type.compatible_with(&other.handler_type)
+    }
+}
+
 type DedupBaseKey = (DedupTimestamp, Option<String>, String);
 
 fn normalize_dedup_timestamp(ts: &Option<String>) -> DedupTimestamp {
@@ -950,28 +991,27 @@ fn normalize_dedup_target(record: &TraceRecordV2) -> Option<String> {
     Some(name.to_string())
 }
 
-fn dedup_parts_of(record: &TraceRecordV2) -> Option<(DedupBaseKey, DedupHandlerType)> {
+fn dedup_parts_of(record: &TraceRecordV2) -> Option<(DedupBaseKey, DedupMeta)> {
     let target = normalize_dedup_target(record)?;
     let base_key = (
         normalize_dedup_timestamp(&record.base.timestamp),
         record.base.hook_event.clone(),
         target,
     );
-    Some((base_key, DedupHandlerType::from_record(record)))
+    Some((base_key, DedupMeta::from_record(record)))
 }
 
 /// Build v2 trace records from one session file text, supporting all
 /// modern Claude Code lifecycle events and deduplicating hook_progress
 /// records against attachment records on (timestamp, event, target)
-/// per obligation V2-2.
+/// and toolUseID when present on both sides per obligation V2-2.
 pub fn parse_session_v2_text(
     text: &str,
     file_index: i64,
 ) -> Result<Vec<TraceRecordV2>, HookdoctorError> {
     let mut records: Vec<TraceRecordV2> = Vec::new();
-    let mut seen_attachments: HashMap<DedupBaseKey, Vec<DedupHandlerType>> = HashMap::new();
-    let mut pending_progress: HashMap<DedupBaseKey, Vec<(DedupHandlerType, usize)>> =
-        HashMap::new();
+    let mut seen_attachments: HashMap<DedupBaseKey, Vec<DedupMeta>> = HashMap::new();
+    let mut pending_progress: HashMap<DedupBaseKey, Vec<(DedupMeta, usize)>> = HashMap::new();
 
     for (offset, raw) in py_splitlines(text).iter().enumerate() {
         let line_number = (offset + 1) as i64;
@@ -1176,22 +1216,26 @@ pub fn parse_session_v2_text(
                     injected_context,
                     from_progress: false,
                 };
-                if let Some((base_key, handler_type)) = dedup_parts_of(&record) {
+                if let Some((base_key, meta)) = dedup_parts_of(&record) {
                     let replaced_index = pending_progress.get_mut(&base_key).and_then(|entries| {
                         let match_pos = entries
                             .iter()
-                            .position(|(pending_type, _)| *pending_type == handler_type)
+                            .position(|(pending_meta, _)| *pending_meta == meta)
                             .or_else(|| {
-                                entries.iter().position(|(pending_type, _)| {
-                                    pending_type.compatible_with(&handler_type)
+                                entries.iter().position(|(pending_meta, _)| {
+                                    pending_meta.tool_use_id.is_some()
+                                        && pending_meta.tool_use_id == meta.tool_use_id
+                                        && pending_meta.compatible_with(&meta)
+                                })
+                            })
+                            .or_else(|| {
+                                entries.iter().position(|(pending_meta, _)| {
+                                    pending_meta.compatible_with(&meta)
                                 })
                             });
                         match_pos.map(|pos| entries.remove(pos).1)
                     });
-                    seen_attachments
-                        .entry(base_key)
-                        .or_default()
-                        .push(handler_type);
+                    seen_attachments.entry(base_key).or_default().push(meta);
                     if let Some(existing_index) = replaced_index {
                         records[existing_index] = record;
                     } else {
@@ -1229,7 +1273,8 @@ pub fn parse_session_v2_text(
                     file_index,
                     line_number,
                 );
-                base.call_id = text_field(data.get("toolUseID"));
+                base.call_id = non_empty_text(data.get("toolUseID"))
+                    .or_else(|| non_empty_text(line_object.get("toolUseID")));
                 base.hook_name = hook_name;
                 base.hook_event = hook_event;
                 base.command = command;
@@ -1261,21 +1306,21 @@ pub fn parse_session_v2_text(
                     injected_context,
                     from_progress: true,
                 };
-                if let Some((base_key, handler_type)) = dedup_parts_of(&record) {
-                    let already_attached = seen_attachments.get(&base_key).is_some_and(|types| {
-                        types.iter().any(|seen| seen.compatible_with(&handler_type))
-                    });
+                if let Some((base_key, meta)) = dedup_parts_of(&record) {
+                    let already_attached = seen_attachments
+                        .get(&base_key)
+                        .is_some_and(|metas| metas.iter().any(|seen| seen.compatible_with(&meta)));
                     let already_pending = pending_progress.get(&base_key).is_some_and(|entries| {
                         entries
                             .iter()
-                            .any(|(pending, _)| pending.compatible_with(&handler_type))
+                            .any(|(pending, _)| pending.compatible_with(&meta))
                     });
                     if !already_attached && !already_pending {
                         let index = records.len();
                         pending_progress
                             .entry(base_key)
                             .or_default()
-                            .push((handler_type, index));
+                            .push((meta, index));
                         records.push(record);
                     }
                 } else {
@@ -1371,37 +1416,34 @@ fn in_window_v2(record: &TraceRecordV2, start: Option<i128>, end: Option<i128>) 
 }
 
 fn deduplicate_progress_slice(records: &[TraceRecordV2]) -> Vec<TraceRecordV2> {
-    let mut attachment_types: HashMap<(i64, DedupBaseKey), Vec<DedupHandlerType>> = HashMap::new();
+    let mut attachment_metas: HashMap<(i64, DedupBaseKey), Vec<DedupMeta>> = HashMap::new();
     for record in records {
         if record.base.kind == "hook_run" && !record.from_progress {
-            if let Some((base_key, handler_type)) = dedup_parts_of(record) {
-                attachment_types
+            if let Some((base_key, meta)) = dedup_parts_of(record) {
+                attachment_metas
                     .entry((record.base.file_index, base_key))
                     .or_default()
-                    .push(handler_type);
+                    .push(meta);
             }
         }
     }
-    let mut seen_progress: HashMap<(i64, DedupBaseKey), Vec<DedupHandlerType>> = HashMap::new();
+    let mut seen_progress: HashMap<(i64, DedupBaseKey), Vec<DedupMeta>> = HashMap::new();
     let mut out = Vec::with_capacity(records.len());
     for record in records {
         if record.base.kind == "hook_run" && record.from_progress {
-            if let Some((base_key, handler_type)) = dedup_parts_of(record) {
+            if let Some((base_key, meta)) = dedup_parts_of(record) {
                 let scoped = (record.base.file_index, base_key);
-                let has_attachment = attachment_types.get(&scoped).is_some_and(|types| {
-                    types.iter().any(|seen| seen.compatible_with(&handler_type))
-                });
+                let has_attachment = attachment_metas
+                    .get(&scoped)
+                    .is_some_and(|metas| metas.iter().any(|seen| seen.compatible_with(&meta)));
                 if has_attachment {
                     continue;
                 }
-                let seen_types = seen_progress.entry(scoped).or_default();
-                if seen_types
-                    .iter()
-                    .any(|seen| seen.compatible_with(&handler_type))
-                {
+                let seen_metas = seen_progress.entry(scoped).or_default();
+                if seen_metas.iter().any(|seen| seen.compatible_with(&meta)) {
                     continue;
                 }
-                seen_types.push(handler_type);
+                seen_metas.push(meta);
             }
         }
         out.push(record.clone());
@@ -1538,13 +1580,8 @@ struct SubjectV2 {
     outcome_index: Option<usize>,
 }
 
-fn build_subjects_v2(
-    records: &[TraceRecordV2],
-    hooks: &[HookEntryV2],
-    v1_compatible: bool,
-) -> Vec<SubjectV2> {
-    let split_post_tool_failure =
-        !v1_compatible || hooks.iter().any(|hook| hook.event == "PostToolUseFailure");
+fn build_subjects_v2(records: &[TraceRecordV2], hooks: &[HookEntryV2]) -> Vec<SubjectV2> {
+    let split_post_tool_failure = hooks.iter().any(|hook| hook.event == "PostToolUseFailure");
     let mut outcome_queues: HashMap<Option<String>, Vec<usize>> = HashMap::new();
     for (index, record) in records.iter().enumerate() {
         if record.base.kind == "tool_outcome" {
@@ -1733,7 +1770,13 @@ fn subject_effects_v2(
     if subject.event == "PreToolUse" && record.base.kind == "tool_call" {
         if let Some(outcome_index) = subject.outcome_index {
             let outcome = &records[outcome_index];
-            if outcome.base.is_error && denial_by_target_text(&hook.target, &outcome.base.text) {
+            let target = match hook.hook_type {
+                HookType::Command | HookType::Http | HookType::McpTool => {
+                    Some(hook.target.as_str())
+                }
+                HookType::Prompt | HookType::Agent => None,
+            };
+            if outcome.base.is_error && denial_by_target_text(target, &outcome.base.text) {
                 effects.denial = 1;
             }
         }
@@ -1930,8 +1973,7 @@ pub fn examine_hooks_v2(
         .cloned()
         .collect();
     let windowed = deduplicate_progress_slice(&filtered);
-    let v1_compatible = is_v1_compatible(hooks, static_findings);
-    let subjects = build_subjects_v2(&windowed, hooks, v1_compatible);
+    let subjects = build_subjects_v2(&windowed, hooks);
 
     let source_of = |record: &TraceRecordV2| -> Option<String> {
         let index = record.base.file_index;
@@ -2700,6 +2742,30 @@ pub fn render_markdown_v2(report: &JsonValue) -> String {
     text
 }
 
+fn has_duplicate_keys(root: &JsonValue) -> bool {
+    let mut stack: Vec<&JsonValue> = vec![root];
+    while let Some(current) = stack.pop() {
+        match current {
+            JsonValue::List(items) => {
+                for item in items {
+                    stack.push(item);
+                }
+            }
+            JsonValue::Object(pairs) => {
+                let mut seen: HashSet<&str> = HashSet::with_capacity(pairs.len());
+                for (key, value) in pairs {
+                    if !seen.insert(key.as_str()) {
+                        return true;
+                    }
+                    stack.push(value);
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 /// Rebuild the expected v2 or v1-compatible report and refuse any
 /// supplied report that differs in any field per obligation V2-7.
 #[allow(clippy::too_many_arguments)]
@@ -2723,7 +2789,7 @@ pub fn validate_report_v2(
         static_findings,
     )
     .map_err(|error| ReportValidationError::new(error.message().to_string()))?;
-    if *report != expected {
+    if has_duplicate_keys(report) || *report != expected {
         return Err(ReportValidationError::new(
             "the report disagrees with the examination",
         ));
@@ -2752,7 +2818,7 @@ pub fn validate_evidence_v2(
         static_findings,
     )
     .map_err(|error| ReportValidationError::new(error.message().to_string()))?;
-    if *evidence != expected {
+    if has_duplicate_keys(evidence) || *evidence != expected {
         return Err(ReportValidationError::new(
             "the evidence document disagrees with the examination",
         ));
