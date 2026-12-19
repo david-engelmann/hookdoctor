@@ -36,6 +36,18 @@
 //! three standings alone and the equality
 //! RT-3 states standing celled over the
 //! repeated file alone.
+//! The pins of slice 80 ride in this file
+//! beside them, RV-2 and RV-3 stating the
+//! evidence and markdown check seats at five
+//! standings and RV-4 stating the equality of
+//! the evidence document where a file
+//! supplying no subject stands handed at
+//! four standings beside a file supplying a
+//! subject, the standings of RQ-2 and RQ-3
+//! that stand celled at four standings alone
+//! and the equality RQ-4 states standing
+//! celled between the once call and the
+//! tripled call alone.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -2381,6 +2393,544 @@ fn test_the_evidence_document_of_a_call_handing_a_file_supplying_no_subject_at_m
         &[
             "--config",
             "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+}
+
+#[test]
+fn test_an_evidence_document_staged_from_a_session_file_handed_at_five_standings_validates_at_that_call_and_documents_staged_from_fewer_standings_refuse_there(
+) {
+    // The quintupled validates cell. An
+    // evidence document staged from a call
+    // handing one session file at five
+    // standings validates in silence at that
+    // call, the evidence check reading the
+    // quintupled records alike.
+    let (_guard, dir) = repeated_session_cell("v1-quintupled-validates");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The quadrupled refuses cell. An evidence
+    // document staged from a call handing the
+    // file at four standings refuses at the
+    // quintupled call under the disagreement
+    // wording of the evidence check, with
+    // nothing standing on its output.
+    let (_guard, dir) = repeated_session_cell("v1-quadrupled-refuses");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The quintupled at quadrupled cell. An
+    // evidence document staged from the
+    // quintupled call refuses at the
+    // quadrupled call under the same wording,
+    // the check parting in the other direction
+    // alike.
+    let (_guard, dir) = repeated_session_cell("v1-quintupled-at-quadrupled");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The single at quintupled cell. An
+    // evidence document staged from a call
+    // handing the file once refuses at the
+    // quintupled call under the same wording,
+    // with nothing standing on its output, the
+    // refusal of RV-2 standing across the
+    // widest parting of standings at this
+    // cell.
+    let (_guard, dir) = repeated_session_cell("v1-single-at-quintupled");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+}
+
+#[test]
+fn test_a_markdown_report_staged_from_a_session_file_handed_at_five_standings_validates_at_that_call_and_a_report_staged_from_fewer_standings_refuses_there(
+) {
+    // The quintupled validates cell. A
+    // markdown report staged from a call
+    // handing one session file at five
+    // standings validates in silence at that
+    // call, the markdown check reading the
+    // quintupled records alike.
+    let (_guard, dir) = repeated_session_cell("v2-quintupled-validates");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-markdown",
+            "report.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The quadrupled refuses cell. A markdown
+    // report staged from a call handing the
+    // file at four standings refuses at the
+    // quintupled call under the disagreement
+    // wording of the markdown check, with
+    // nothing standing on its output.
+    let (_guard, dir) = repeated_session_cell("v2-quadrupled-refuses");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "staged.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-markdown",
+            "staged.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The quintupled at quadrupled cell. A
+    // markdown report staged from the
+    // quintupled call refuses at the
+    // quadrupled call under the same wording,
+    // the check parting in the other direction
+    // alike.
+    let (_guard, dir) = repeated_session_cell("v2-quintupled-at-quadrupled");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-markdown",
+            "report.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+}
+
+#[test]
+fn test_the_evidence_document_of_a_call_handing_a_file_supplying_no_subject_at_four_standings_beside_a_file_supplying_a_subject_stands_equal_to_the_document_of_the_call_handing_it_once(
+) {
+    // The documents equal cell. The evidence
+    // document of the call handing the
+    // subjectless file once beside the denial
+    // file and the evidence document of the
+    // call handing it at four standings
+    // beside the same file stand byte
+    // identical, no verdict of the examination
+    // moving between the calls and no field
+    // of the document counting the readings of
+    // the subjectless file.
+    let (_guard, dir) = repeated_session_cell("v3-documents-equal");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let plain = std::fs::read(dir.join("eva.json")).expect("the plain document stands");
+    let quadrupled = std::fs::read(dir.join("evb.json")).expect("the quadrupled document stands");
+    assert_eq!(plain, quadrupled);
+    // The plain at quadrupled cell. An evidence
+    // document staged from the call handing
+    // the subjectless file once beside the
+    // denial file validates in silence at the
+    // call handing it at four standings
+    // beside the same file.
+    let (_guard, dir) = repeated_session_cell("v3-plain-at-quadrupled");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The quadrupled at plain cell. An evidence
+    // document staged from the call handing
+    // the subjectless file at four standings
+    // beside the denial file validates in
+    // silence at the call handing it once
+    // beside the same file, the equality of
+    // RV-4 standing in both directions at
+    // these cells.
+    let (_guard, dir) = repeated_session_cell("v3-quadrupled-at-plain");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
             "--session",
             "rogue.jsonl",
             "--session",
