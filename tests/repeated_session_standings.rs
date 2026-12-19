@@ -48,6 +48,19 @@
 //! and the equality RQ-4 states standing
 //! celled between the once call and the
 //! tripled call alone.
+//! The pins of slice 81 ride in this file
+//! beside them, MN-2 and MN-3 stating the
+//! standings of a repeated file whose stop
+//! records a configured Stop hook matches and
+//! does not run on, and MN-4 stating the
+//! equality of the evidence document where a
+//! file supplying no subject stands handed at
+//! five standings beside a file supplying a
+//! subject, the population standing between
+//! the subjectless shapes and the subject
+//! supplying shapes of the family and the
+//! equality RV-4 states standing celled at the
+//! fourth standing alone.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -92,6 +105,22 @@ const REPEATED_SESSION_ROGUE_SESSION: &str = "{\"type\":\"assistant\",\"timestam
 /// stop summary record naming two commands no
 /// configured Stop hook carries.
 const REPEATED_SESSION_STOP_SESSION: &str = "{\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"timestamp\":\"2026-01-01T09:02:05Z\",\"sessionId\":\"s1\",\"hookInfos\":[{\"command\":\"tally.sh\"},{\"command\":\"audit.sh\"}],\"preventedContinuation\":false,\"hasOutput\":false}\n";
+
+/// The matched and not ran on synthetic
+/// session document of slice 81, one stop
+/// summary record naming a command no
+/// configured Stop hook carries, so the Stop
+/// hook of the stop configuration matches a
+/// subject at the record and runs on none.
+const REPEATED_SESSION_MNR_SESSION: &str = "{\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"timestamp\":\"2026-01-01T09:05:05Z\",\"sessionId\":\"s1\",\"hookInfos\":[{\"command\":\"other.sh\"}],\"preventedContinuation\":false,\"hasOutput\":false}\n";
+
+/// The empty matched and not ran on synthetic
+/// session document of slice 81, one stop
+/// summary record naming no command at all, so
+/// the Stop hook of the stop configuration
+/// matches a subject at the record and runs on
+/// none alike.
+const REPEATED_SESSION_MNR_EMPTY_SESSION: &str = "{\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"timestamp\":\"2026-01-01T09:06:05Z\",\"sessionId\":\"s1\",\"hookInfos\":[],\"preventedContinuation\":false,\"hasOutput\":false}\n";
 
 const REPEATED_SESSION_COUNT_WORDING: &str = "session labels do not match the session files";
 
@@ -222,6 +251,13 @@ fn repeated_session_cell(name: &str) -> (RepeatedSessionGuard, PathBuf) {
         REPEATED_SESSION_DENIAL_SECOND_SESSION,
     )
     .expect("the second denial session writes");
+    std::fs::write(dir.join("mnr.jsonl"), REPEATED_SESSION_MNR_SESSION)
+        .expect("the matched and not ran on session writes");
+    std::fs::write(
+        dir.join("mnrempty.jsonl"),
+        REPEATED_SESSION_MNR_EMPTY_SESSION,
+    )
+    .expect("the empty matched and not ran on session writes");
     let guard = RepeatedSessionGuard::hold(&dir);
     (guard, dir)
 }
@@ -2929,6 +2965,885 @@ fn test_the_evidence_document_of_a_call_handing_a_file_supplying_no_subject_at_f
         &[
             "--config",
             "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+}
+
+#[test]
+fn test_the_matched_count_of_a_stop_hook_stands_at_the_standings_of_a_repeated_file_whose_stop_records_it_matches_and_does_not_run_on(
+) {
+    // The verdict at one standing cell. A
+    // session file whose stop summary names a
+    // command no configured Stop hook carries
+    // stands matched once by the Stop hook of
+    // the stop configuration and run on not at
+    // all, its matched count standing at one
+    // while its ran count and its effects stand
+    // at none and its class stands silent and
+    // no dates stand in its verdict.
+    let (_guard, dir) = repeated_session_cell("n1-verdict-at-one");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let stop = repeated_session_hook_place(&document, "Stop");
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "matched"),
+        JsonValue::Int(1)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "ran"),
+        JsonValue::Int(0)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&document, stop, "denial"),
+        JsonValue::Int(0)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&document, stop, "modification"),
+        JsonValue::Int(0)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&document, stop, "consumed_output"),
+        JsonValue::Int(0)
+    );
+    let hooks = document
+        .get("hooks")
+        .and_then(JsonValue::as_list)
+        .expect("the hooks stand as a list");
+    assert_eq!(hooks[stop].get("class"), Some(&JsonValue::text("silent")));
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "first_ran_at"),
+        JsonValue::Null
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "last_ran_at"),
+        JsonValue::Null
+    );
+    // The verdict at five standings cell. The
+    // same file handed at five standings leaves
+    // the matched count of the hook standing at
+    // five while its ran count and its effects
+    // stand at none and its class stands silent
+    // and no dates stand, every other field of
+    // the verdict standing as at one standing.
+    let (_guard, dir) = repeated_session_cell("n1-verdict-at-five");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let stop = repeated_session_hook_place(&document, "Stop");
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "matched"),
+        JsonValue::Int(5)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "ran"),
+        JsonValue::Int(0)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&document, stop, "denial"),
+        JsonValue::Int(0)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&document, stop, "modification"),
+        JsonValue::Int(0)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&document, stop, "consumed_output"),
+        JsonValue::Int(0)
+    );
+    let hooks = document
+        .get("hooks")
+        .and_then(JsonValue::as_list)
+        .expect("the hooks stand as a list");
+    assert_eq!(hooks[stop].get("class"), Some(&JsonValue::text("silent")));
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "first_ran_at"),
+        JsonValue::Null
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, stop, "last_ran_at"),
+        JsonValue::Null
+    );
+    // The evidence refusal in both directions
+    // cell. An evidence document staged from
+    // the call handing the file once refuses at
+    // the call handing it at five standings
+    // under the disagreement wording of the
+    // evidence check, and an evidence document
+    // staged from the quintupled call refuses
+    // at the single call under the same
+    // wording, the documents of the two calls
+    // parting in the matched count alone.
+    let (_guard, dir) = repeated_session_cell("n1-evidence-refusals");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The markdown refusal in both directions
+    // cell. A markdown report staged from the
+    // call handing the file once refuses at the
+    // quintupled call under the disagreement
+    // wording of the markdown check, and a
+    // markdown report staged from the
+    // quintupled call refuses at the single
+    // call under the same wording.
+    let (_guard, dir) = repeated_session_cell("n1-markdown-refusals");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The empty summary cell. A session file
+    // whose stop summary names no command at
+    // all stands in the same shape, its matched
+    // count standing at one at one standing and
+    // at five at five standings while its ran
+    // count and its effects stand at none and
+    // its class stands silent and no dates
+    // stand at either call, and the evidence
+    // documents of the two calls part.
+    let (_guard, dir) = repeated_session_cell("n1-empty-verdicts");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnrempty.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnrempty.jsonl",
+            "--session",
+            "mnrempty.jsonl",
+            "--session",
+            "mnrempty.jsonl",
+            "--session",
+            "mnrempty.jsonl",
+            "--session",
+            "mnrempty.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let single = repeated_session_output(&dir, "oa.json");
+    let stop = repeated_session_hook_place(&single, "Stop");
+    assert_eq!(
+        repeated_session_hook_count(&single, stop, "matched"),
+        JsonValue::Int(1)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&single, stop, "ran"),
+        JsonValue::Int(0)
+    );
+    let quintupled = repeated_session_output(&dir, "ob.json");
+    let stop = repeated_session_hook_place(&quintupled, "Stop");
+    assert_eq!(
+        repeated_session_hook_count(&quintupled, stop, "matched"),
+        JsonValue::Int(5)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&quintupled, stop, "ran"),
+        JsonValue::Int(0)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&quintupled, stop, "denial"),
+        JsonValue::Int(0)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&quintupled, stop, "modification"),
+        JsonValue::Int(0)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&quintupled, stop, "consumed_output"),
+        JsonValue::Int(0)
+    );
+    let hooks = quintupled
+        .get("hooks")
+        .and_then(JsonValue::as_list)
+        .expect("the hooks stand as a list");
+    assert_eq!(hooks[stop].get("class"), Some(&JsonValue::text("silent")));
+    assert_eq!(
+        repeated_session_hook_count(&quintupled, stop, "first_ran_at"),
+        JsonValue::Null
+    );
+    assert_eq!(
+        repeated_session_hook_count(&quintupled, stop, "last_ran_at"),
+        JsonValue::Null
+    );
+    let single_document = std::fs::read(dir.join("eva.json")).expect("the single document stands");
+    let quintupled_document =
+        std::fs::read(dir.join("evb.json")).expect("the quintupled document stands");
+    assert_ne!(single_document, quintupled_document);
+}
+
+#[test]
+fn test_the_verdicts_of_a_mixed_population_part_in_the_matched_field_alone_where_a_repeated_file_stands_matched_and_not_ran_on_beside_a_file_supplying_a_subject(
+) {
+    // The verdicts compared cell. The call
+    // handing the matched and not ran on file
+    // once beside the denial file and the call
+    // handing it at five standings beside the
+    // same file part in the matched field
+    // alone, the matched count standing at two
+    // at the one call and at six at the other
+    // while the ran count and the denial count
+    // and the class and the dates of the Stop
+    // hook stand equal between the calls.
+    let (_guard, dir) = repeated_session_cell("n2-verdicts-compared");
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let answer = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+        ],
+    );
+    assert_eq!(answer.code, Some(0));
+    let single = repeated_session_output(&dir, "oa.json");
+    let stop = repeated_session_hook_place(&single, "Stop");
+    assert_eq!(
+        repeated_session_hook_count(&single, stop, "matched"),
+        JsonValue::Int(2)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&single, stop, "ran"),
+        JsonValue::Int(1)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&single, stop, "denial"),
+        JsonValue::Int(1)
+    );
+    let quintupled = repeated_session_output(&dir, "ob.json");
+    let stop = repeated_session_hook_place(&quintupled, "Stop");
+    assert_eq!(
+        repeated_session_hook_count(&quintupled, stop, "matched"),
+        JsonValue::Int(6)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&quintupled, stop, "ran"),
+        JsonValue::Int(1)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&quintupled, stop, "denial"),
+        JsonValue::Int(1)
+    );
+    let single_hooks = single
+        .get("hooks")
+        .and_then(JsonValue::as_list)
+        .expect("the hooks stand as a list");
+    let quintupled_hooks = quintupled
+        .get("hooks")
+        .and_then(JsonValue::as_list)
+        .expect("the hooks stand as a list");
+    assert_eq!(
+        single_hooks[stop].get("class"),
+        quintupled_hooks[stop].get("class")
+    );
+    assert_eq!(
+        repeated_session_hook_count(&single, stop, "first_ran_at"),
+        repeated_session_hook_count(&quintupled, stop, "first_ran_at")
+    );
+    assert_eq!(
+        repeated_session_hook_count(&single, stop, "last_ran_at"),
+        repeated_session_hook_count(&quintupled, stop, "last_ran_at")
+    );
+    // The evidence refusal across cell. An
+    // evidence document staged from either of
+    // the two mixed calls refuses at the other
+    // call under the disagreement wording of
+    // the evidence check, in both directions.
+    let (_guard, dir) = repeated_session_cell("n2-evidence-refusals");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The markdown refusal across cell. A
+    // markdown report staged from either of
+    // the two mixed calls refuses at the other
+    // call under the disagreement wording of
+    // the markdown check, in both directions.
+    let (_guard, dir) = repeated_session_cell("n2-markdown-refusals");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "mnr.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+}
+
+#[test]
+fn test_the_evidence_document_of_a_call_handing_a_file_supplying_no_subject_at_five_standings_beside_a_file_supplying_a_subject_stands_equal_to_the_document_of_the_call_handing_it_once(
+) {
+    // The documents equal cell. The evidence
+    // document of the call handing the
+    // subjectless file once beside the denial
+    // file and the evidence document of the
+    // call handing it at five standings beside
+    // the same file stand byte identical, no
+    // verdict of the examination moving
+    // between the calls and no field of the
+    // document counting the readings of the
+    // subjectless file.
+    let (_guard, dir) = repeated_session_cell("n3-documents-equal");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let plain = std::fs::read(dir.join("eva.json")).expect("the plain document stands");
+    let quintupled = std::fs::read(dir.join("evb.json")).expect("the quintupled document stands");
+    assert_eq!(plain, quintupled);
+    // The plain at quintupled cell. An
+    // evidence document staged from the call
+    // handing the subjectless file once beside
+    // the denial file validates in silence at
+    // the call handing it at five standings
+    // beside the same file.
+    let (_guard, dir) = repeated_session_cell("n3-plain-at-quintupled");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The quintupled at plain cell. An
+    // evidence document staged from the call
+    // handing the subjectless file at five
+    // standings beside the denial file
+    // validates in silence at the call handing
+    // it once beside the same file, the
+    // equality of MN-4 standing in both
+    // directions at these cells.
+    let (_guard, dir) = repeated_session_cell("n3-quintupled-at-plain");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
             "--session",
             "rogue.jsonl",
             "--session",
