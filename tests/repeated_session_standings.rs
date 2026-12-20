@@ -4786,8 +4786,6 @@ fn test_an_evidence_document_staged_from_a_session_file_handed_at_seven_standing
             "rogue.jsonl",
             "--session",
             "rogue.jsonl",
-            "--session",
-            "rogue.jsonl",
             "--check-evidence",
             "ev1.json",
         ],
@@ -4809,8 +4807,6 @@ fn test_an_evidence_document_staged_from_a_session_file_handed_at_seven_standing
         &[
             "--config",
             "settings.json",
-            "--session",
-            "rogue.jsonl",
             "--session",
             "rogue.jsonl",
             "--session",
