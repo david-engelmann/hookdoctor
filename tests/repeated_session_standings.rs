@@ -4112,8 +4112,6 @@ fn test_an_evidence_document_staged_from_a_session_file_handed_at_six_standings_
             "stopfx.jsonl",
             "--session",
             "stopfx.jsonl",
-            "--session",
-            "stopfx.jsonl",
             "--check-evidence",
             "ev.json",
         ],
