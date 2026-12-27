@@ -19318,7 +19318,7 @@ fn test_a_session_file_handed_at_eleven_standings_carries_verdict_counts_of_elev
     );
     std::fs::write(
         dir.join("bothkinds.jsonl"),
-        format!("{REPEATED_SESSION_BOTH_KINDS_SESSION}"),
+        REPEATED_SESSION_BOTH_KINDS_SESSION,
     )
     .expect("the both kinds session writes");
     let staged = repeated_session_run(
@@ -19367,16 +19367,10 @@ fn test_a_session_file_handed_at_eleven_standings_carries_verdict_counts_of_elev
         repeated_session_effect_count(&document, place, "consumed_output"),
         JsonValue::Int(11)
     );
-    std::fs::write(
-        dir.join("mod-settings.json"),
-        format!("{REPEATED_SESSION_MOD_CONFIG}"),
-    )
-    .expect("the modification settings write");
-    std::fs::write(
-        dir.join("mod.jsonl"),
-        format!("{REPEATED_SESSION_MOD_SESSION}"),
-    )
-    .expect("the modification session writes");
+    std::fs::write(dir.join("mod-settings.json"), REPEATED_SESSION_MOD_CONFIG)
+        .expect("the modification settings write");
+    std::fs::write(dir.join("mod.jsonl"), REPEATED_SESSION_MOD_SESSION)
+        .expect("the modification session writes");
     let staged = repeated_session_run(
         &dir,
         &[
@@ -19423,11 +19417,8 @@ fn test_a_session_file_handed_at_eleven_standings_carries_verdict_counts_of_elev
         repeated_session_effect_count(&document, place, "consumed_output"),
         JsonValue::Int(11)
     );
-    std::fs::write(
-        dir.join("output.jsonl"),
-        format!("{REPEATED_SESSION_OUTPUT_SESSION}"),
-    )
-    .expect("the output session writes");
+    std::fs::write(dir.join("output.jsonl"), REPEATED_SESSION_OUTPUT_SESSION)
+        .expect("the output session writes");
     let staged = repeated_session_run(
         &dir,
         &[
@@ -20001,11 +19992,8 @@ fn test_an_evidence_document_staged_from_a_session_file_handed_at_eleven_standin
     // session standing written inside the
     // cell.
     let (_guard, dir) = repeated_session_cell("y2-output-check");
-    std::fs::write(
-        dir.join("output.jsonl"),
-        format!("{REPEATED_SESSION_OUTPUT_SESSION}"),
-    )
-    .expect("the output session writes");
+    std::fs::write(dir.join("output.jsonl"), REPEATED_SESSION_OUTPUT_SESSION)
+        .expect("the output session writes");
     let staged = repeated_session_run(
         &dir,
         &[
