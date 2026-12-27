@@ -128,6 +128,47 @@
 //! standings EO-6 states standing celled at
 //! the seventh standing and over three
 //! files alone.
+//! Slice 86 states the standings of slice
+//! 85 at the tenth standing of a path
+//! standing ten times, the evidence check
+//! and the markdown check reading a file
+//! handed at ten standings against the
+//! examination of the tenfold records, and
+//! the parting of a reading and its record
+//! at the eighth and ninth standings of a
+//! subjectless file read beside a file
+//! holding the same calls' denied hook
+//! record, and the beside file carrying an
+//! outcome record of its own for the parted
+//! call, the six calls of that call's ID
+//! standing ahead of it in the beside file
+//! pairing away the first errored copies
+//! and the seventh alone reaching the
+//! parted call, and the uptake of an
+//! errored outcome standing once per call
+//! at every standing and for every copy in
+//! one handing and once for each of two
+//! calls, and the confinement of EO-3 its
+//! exception in its wider form, a file
+//! standing ahead of a record-less file's
+//! standings whose reading renders its
+//! session source on a per-reading line
+//! parting the markdown reports at the
+//! wider counts whether the file supplies
+//! a subject or no subject and the same
+//! file behind leaving them byte identical,
+//! and the parting of a regrouping of the
+//! label words at equal standings over a
+//! file whose reading renders its source,
+//! the standings of NI-1 and NI-2 and NI-3
+//! that stand celled at nine standings
+//! alone and the parting NI-7 states
+//! standing celled at the seventh standing
+//! alone and the beside file its own
+//! outcome standing stated by no sentence
+//! of the family and the confinement NI-6
+//! cells standing celled at its instance
+//! beside a subject alone.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -14062,4 +14103,4530 @@ fn test_the_identity_of_a_file_supplying_no_subject_holds_at_the_eighth_standing
         repeated_session_sources(&first),
         repeated_session_sources(&second)
     );
+}
+
+#[test]
+fn test_a_session_file_handed_at_ten_standings_carries_verdict_counts_of_ten_and_its_evidence_stands_byte_identical_at_one_standing_and_beside_a_subject_in_either_order_and_record_less_beside_a_subject_and_along_a_subjectless_chain(
+) {
+    // The verdict counts at ten cell. A
+    // session file carrying a matched call
+    // at every standing stands handed at
+    // ten standings, and the output
+    // document of the call reads its Read
+    // verdict matched ten and ran ten and
+    // denial none, the verdict counting
+    // the tenth standing with the rest.
+    let (_guard, dir) = repeated_session_cell("x1-verdict-counts-at-ten");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let document = repeated_session_output(&dir, "out.json");
+    let place = repeated_session_hook_place(&document, "PreToolUse");
+    assert_eq!(
+        repeated_session_hook_count(&document, place, "matched"),
+        JsonValue::Int(10)
+    );
+    assert_eq!(
+        repeated_session_hook_count(&document, place, "ran"),
+        JsonValue::Int(10)
+    );
+    assert_eq!(
+        repeated_session_effect_count(&document, place, "denial"),
+        JsonValue::Int(0)
+    );
+    // The subjectless equality at ten
+    // against one cell. The evidence
+    // document of the call handing a file
+    // supplying no subject once and the
+    // evidence document of the call
+    // handing it at ten standings stand
+    // byte identical, each document
+    // validating at the other call in
+    // silence, no verdict of the
+    // examination moving between the
+    // calls.
+    let (_guard, dir) = repeated_session_cell("x1-subjectless-equality-at-ten");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let plain = std::fs::read(dir.join("eva.json")).expect("the plain document stands");
+    let decupled = std::fs::read(dir.join("evb.json")).expect("the decupled document stands");
+    assert_eq!(plain, decupled);
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The equality beside a subject cell.
+    // The evidence document of the call
+    // handing the subjectless file once
+    // beside the denial file and the
+    // evidence document of the call
+    // handing it at ten standings beside
+    // the same file stand byte identical,
+    // each document validating at the
+    // other call in silence.
+    let (_guard, dir) = repeated_session_cell("x1-equality-beside-a-subject");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let plain = std::fs::read(dir.join("eva.json")).expect("the plain document stands");
+    let decupled = std::fs::read(dir.join("evb.json")).expect("the decupled document stands");
+    assert_eq!(plain, decupled);
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The flipped equality beside a
+    // subject cell. The repeated file
+    // stands ahead of the file supplying
+    // the subject at both calls, and the
+    // evidence documents of the call
+    // handing it once and of the call
+    // handing it at ten standings stand
+    // byte identical, each document
+    // validating at the other call in
+    // silence, the standing of EL-1
+    // holding where the repeated file
+    // stands ahead of the denial file as
+    // where it stands behind it.
+    let (_guard, dir) = repeated_session_cell("x1-equality-beside-a-subject-flipped");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let plain = std::fs::read(dir.join("eva.json")).expect("the plain document stands");
+    let decupled = std::fs::read(dir.join("evb.json")).expect("the decupled document stands");
+    assert_eq!(plain, decupled);
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The record-less equality beside a
+    // subject cell. The repeated file
+    // carries no record at all, standing
+    // empty at both calls, and the
+    // evidence documents of the call
+    // handing it once beside the denial
+    // file and of the call handing it at
+    // ten standings beside the same file
+    // stand byte identical, each document
+    // validating at the other call in
+    // silence.
+    let (_guard, dir) = repeated_session_cell("x1-equality-record-less-beside-a-subject");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let plain = std::fs::read(dir.join("eva.json")).expect("the plain document stands");
+    let decupled = std::fs::read(dir.join("evb.json")).expect("the decupled document stands");
+    assert_eq!(plain, decupled);
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "both-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The subjectless chain at ten cell.
+    // An evidence document staged from a
+    // call handing a session file that
+    // supplies no subject for any
+    // configured hook stands accepted at
+    // the call handing it at ten standings
+    // in silence, and a document staged
+    // from the decupled call stands
+    // accepted at the single call in
+    // silence, the chain of EL-1 standing
+    // in both directions at the widest
+    // parting of standings.
+    let (_guard, dir) = repeated_session_cell("x1-subjectless-chain-at-ten");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "single.json",
+            "--report",
+            "single.md",
+            "--evidence",
+            "ev1.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "ev1.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+}
+
+#[test]
+fn test_an_evidence_document_staged_from_a_session_file_handed_at_ten_standings_refuses_at_nine_standings_and_at_eleven_standings_and_a_document_staged_from_nine_standings_refuses_at_ten_and_documents_over_a_subjectless_file_validate_across_one_and_ten_standings(
+) {
+    // The decupled document refuses at
+    // nine cell. An evidence document
+    // staged from a call handing one
+    // session file at ten standings
+    // refuses at the nine standing call
+    // under the disagreement wording of
+    // the evidence check, with nothing
+    // standing on its output.
+    let (_guard, dir) = repeated_session_cell("x2-decupled-refuses-at-nine");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The decupled document refuses at
+    // eleven cell. The same document
+    // refuses at the eleven standing call
+    // under the same wording, the check
+    // parting past the head in the other
+    // direction alike.
+    let (_guard, dir) = repeated_session_cell("x2-decupled-refuses-at-eleven");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The nine staged document refuses at
+    // ten cell. An evidence document
+    // staged from a call handing the file
+    // at nine standings refuses at the
+    // decupled call under the same
+    // wording, with nothing standing on
+    // its output.
+    let (_guard, dir) = repeated_session_cell("x2-nine-staged-refuses-at-ten");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The subjectless single validates at
+    // ten cell. An evidence document
+    // staged over a file supplying no
+    // subject at one standing validates at
+    // the call handing it at ten standings
+    // in silence, the subjectless
+    // direction of EL-2 standing at its
+    // first cell.
+    let (_guard, dir) = repeated_session_cell("x2-subjectless-one-validates-at-ten");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The subjectless decupled validates
+    // at one cell. An evidence document
+    // staged over the same file at ten
+    // standings validates at the single
+    // call in silence, the subjectless
+    // direction standing in both
+    // directions at these cells.
+    let (_guard, dir) = repeated_session_cell("x2-subjectless-ten-validates-at-one");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+            "--evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "ev.json",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+}
+
+#[test]
+fn test_a_markdown_report_staged_from_a_session_file_handed_at_ten_standings_validates_at_that_call_and_a_report_staged_from_nine_standings_refuses_at_ten_and_a_report_staged_from_ten_refuses_at_nine_and_the_exception_stands_beside_a_subject_at_the_neighbouring_counts_of_nine_against_ten(
+) {
+    // The decupled validates cell. A
+    // markdown report staged from a call
+    // handing one session file at ten
+    // standings validates in silence at
+    // that call, the markdown check
+    // reading the decupled records alike.
+    let (_guard, dir) = repeated_session_cell("x3-decupled-validates");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--check-markdown",
+            "report.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The nine staged report refuses at
+    // ten cell. A markdown report staged
+    // from a call handing the file at nine
+    // standings refuses at the decupled
+    // call under the disagreement wording
+    // of the markdown check, with nothing
+    // standing on its output.
+    let (_guard, dir) = repeated_session_cell("x3-nine-staged-refuses-at-ten");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "staged.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--check-markdown",
+            "staged.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The decupled report refuses at nine
+    // cell. A markdown report staged from
+    // the decupled call refuses at the
+    // nine standing call under the same
+    // wording, the check parting in the
+    // other direction alike.
+    let (_guard, dir) = repeated_session_cell("x3-decupled-refuses-at-nine");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--output",
+            "out.json",
+            "--report",
+            "report.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--session",
+            "matched.jsonl",
+            "--check-markdown",
+            "report.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The exception beside a subject at
+    // nine against ten cell. A session
+    // file carrying no record stands
+    // handed beside a file supplying a
+    // subject at one standing, the record-
+    // less file at nine standings under
+    // session labels whose first carries
+    // the comma and the space inside it
+    // against ten standings under the
+    // split labels, and the markdown
+    // reports of the two calls stand byte
+    // identical and each report validates
+    // at the other call in silence, the
+    // record-less file carrying no
+    // unconfigured run and yielding no
+    // near miss at either call.
+    let (_guard, dir) = repeated_session_cell("x3-exception-beside-a-subject");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let joined = std::fs::read(dir.join("ra.md")).expect("the joined report stands");
+    let parted = std::fs::read(dir.join("rb.md")).expect("the split report stands");
+    assert_eq!(joined, parted);
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+}
+
+#[test]
+fn test_an_errored_tool_result_standing_at_the_ninth_standing_of_a_subjectless_file_read_beside_a_file_holding_the_same_calls_denied_hook_record_parts_the_evidence_between_the_two_calls_with_the_denial_counts_standing_at_none_against_one_and_each_document_refuses_at_the_other_call_and_the_same_parting_stands_at_the_eighth_standing(
+) {
+    // The evidence parts at nine cell. A
+    // file holding a denied hook record
+    // for its first call and leaving its
+    // second call unmatched stands handed
+    // once beside a subjectless file
+    // handed at nine standings, the beside
+    // file and the errored form of the
+    // subjectless file standing written
+    // inside the cell, the subjectless
+    // file standing first in its plain
+    // form and then carrying the second
+    // call its errored outcome with a
+    // denial in its content, and the
+    // evidence documents of the two calls
+    // part.
+    let (_guard, dir) = repeated_session_cell("x4-parting-at-nine");
+    std::fs::write(
+        dir.join("beside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n",
+    )
+    .expect("the beside session writes");
+    std::fs::write(
+        dir.join("errfile.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = std::fs::read(dir.join("eva.json")).expect("the first document stands");
+    let second = std::fs::read(dir.join("evb.json")).expect("the second document stands");
+    assert_ne!(first, second);
+    // The first cross-check refuses at
+    // nine cell. The evidence document of
+    // the first call refuses at the second
+    // call under the disagreement wording
+    // of the evidence check, with nothing
+    // standing on its output.
+    let (_guard, dir) = repeated_session_cell("x4-first-cross-check-refuses-at-nine");
+    std::fs::write(
+        dir.join("beside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n",
+    )
+    .expect("the beside session writes");
+    std::fs::write(
+        dir.join("errfile.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The second cross-check refuses at
+    // nine cell. The evidence document of
+    // the second call refuses at the first
+    // call under the same wording, the
+    // parting of EL-4 standing in both
+    // directions at these cells.
+    let (_guard, dir) = repeated_session_cell("x4-second-cross-check-refuses-at-nine");
+    std::fs::write(
+        dir.join("beside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n",
+    )
+    .expect("the beside session writes");
+    std::fs::write(
+        dir.join("errfile.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The denial counts at nine cell. The
+    // output document of the first call
+    // reads its Read verdict denial none
+    // and the output document of the
+    // second call reads its Read verdict
+    // denial one, the errored outcome of
+    // the ninth standing standing taken up
+    // by the beside hook at the second
+    // call alone.
+    let (_guard, dir) = repeated_session_cell("x4-denial-counts-at-nine");
+    std::fs::write(
+        dir.join("beside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n",
+    )
+    .expect("the beside session writes");
+    std::fs::write(
+        dir.join("errfile.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = repeated_session_output(&dir, "oa.json");
+    let place = repeated_session_hook_place(&first, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&first, place, "denial"),
+        JsonValue::Int(0)
+    );
+    let second = repeated_session_output(&dir, "ob.json");
+    let place = repeated_session_hook_place(&second, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&second, place, "denial"),
+        JsonValue::Int(1)
+    );
+    // The evidence parts at eight cell. A
+    // file holding a denied hook record
+    // for its first call and leaving its
+    // second call unmatched stands handed
+    // once beside a subjectless file
+    // handed at eight standings, the
+    // beside file and the errored form of
+    // the subjectless file standing
+    // written inside the cell, the
+    // subjectless file standing first in
+    // its plain form and then carrying the
+    // second call its errored outcome with
+    // a denial in its content, and the
+    // evidence documents of the two calls
+    // part.
+    let (_guard, dir) = repeated_session_cell("x4-parting-at-eight");
+    std::fs::write(
+        dir.join("beside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n",
+    )
+    .expect("the beside session writes");
+    std::fs::write(
+        dir.join("errfile.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = std::fs::read(dir.join("eva.json")).expect("the first document stands");
+    let second = std::fs::read(dir.join("evb.json")).expect("the second document stands");
+    assert_ne!(first, second);
+}
+
+#[test]
+fn test_a_beside_file_carrying_an_outcome_record_of_its_own_for_the_parted_call_parts_the_evidence_at_the_seventh_and_eighth_and_ninth_standings_with_the_denial_counts_standing_at_none_against_one_and_each_document_refuses_at_the_other_call(
+) {
+    // The pairing at seven cell. A beside
+    // file carrying six calls of the
+    // parted call its own ID standing
+    // ahead of it and an outcome record of
+    // its own for the parted call stands
+    // handed once beside a subjectless
+    // file handed at seven standings, the
+    // beside file and the errored form of
+    // the subjectless file standing
+    // written inside the cell, the
+    // subjectless file standing first in
+    // its plain form and then carrying the
+    // parted call its errored outcome with
+    // a denial in its content, and the
+    // evidence documents of the two calls
+    // part, the beside hook standing
+    // credited with no denial from the
+    // parted call in the first evidence
+    // and with one denial in the second,
+    // each document refusing at the other
+    // call.
+    let (_guard, dir) = repeated_session_cell("x5-pairing-at-seven");
+    std::fs::write(
+        dir.join("pbeside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:00Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:05Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:05Z\"}\n",
+    )
+    .expect("the pairing beside session writes");
+    std::fs::write(
+        dir.join("perr.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the pairing errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = std::fs::read(dir.join("eva.json")).expect("the first document stands");
+    let second = std::fs::read(dir.join("evb.json")).expect("the second document stands");
+    assert_ne!(first, second);
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let first = repeated_session_output(&dir, "oa.json");
+    let place = repeated_session_hook_place(&first, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&first, place, "denial"),
+        JsonValue::Int(0)
+    );
+    let second = repeated_session_output(&dir, "ob.json");
+    let place = repeated_session_hook_place(&second, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&second, place, "denial"),
+        JsonValue::Int(1)
+    );
+    // The pairing at eight cell. A beside
+    // file carrying six calls of the
+    // parted call its own ID standing
+    // ahead of it and an outcome record of
+    // its own for the parted call stands
+    // handed once beside a subjectless
+    // file handed at eight standings, the
+    // beside file and the errored form of
+    // the subjectless file standing
+    // written inside the cell, the
+    // subjectless file standing first in
+    // its plain form and then carrying the
+    // parted call its errored outcome with
+    // a denial in its content, and the
+    // evidence documents of the two calls
+    // part, the beside hook standing
+    // credited with no denial from the
+    // parted call in the first evidence
+    // and with one denial in the second,
+    // each document refusing at the other
+    // call.
+    let (_guard, dir) = repeated_session_cell("x5-pairing-at-eight");
+    std::fs::write(
+        dir.join("pbeside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:00Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:05Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:05Z\"}\n",
+    )
+    .expect("the pairing beside session writes");
+    std::fs::write(
+        dir.join("perr.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the pairing errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = std::fs::read(dir.join("eva.json")).expect("the first document stands");
+    let second = std::fs::read(dir.join("evb.json")).expect("the second document stands");
+    assert_ne!(first, second);
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let first = repeated_session_output(&dir, "oa.json");
+    let place = repeated_session_hook_place(&first, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&first, place, "denial"),
+        JsonValue::Int(0)
+    );
+    let second = repeated_session_output(&dir, "ob.json");
+    let place = repeated_session_hook_place(&second, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&second, place, "denial"),
+        JsonValue::Int(1)
+    );
+    // The pairing at nine cell. A beside
+    // file carrying six calls of the
+    // parted call its own ID standing
+    // ahead of it and an outcome record of
+    // its own for the parted call stands
+    // handed once beside a subjectless
+    // file handed at nine standings, the
+    // beside file and the errored form of
+    // the subjectless file standing
+    // written inside the cell, the
+    // subjectless file standing first in
+    // its plain form and then carrying the
+    // parted call its errored outcome with
+    // a denial in its content, and the
+    // evidence documents of the two calls
+    // part, the beside hook standing
+    // credited with no denial from the
+    // parted call in the first evidence
+    // and with one denial in the second,
+    // each document refusing at the other
+    // call.
+    let (_guard, dir) = repeated_session_cell("x5-pairing-at-nine");
+    std::fs::write(
+        dir.join("pbeside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:00Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Bash\", \"input\": {\"command\": \"ls\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:05Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:05Z\"}\n",
+    )
+    .expect("the pairing beside session writes");
+    std::fs::write(
+        dir.join("perr.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the pairing errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = std::fs::read(dir.join("eva.json")).expect("the first document stands");
+    let second = std::fs::read(dir.join("evb.json")).expect("the second document stands");
+    assert_ne!(first, second);
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--session",
+            "perr.jsonl",
+            "--check-evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "pbeside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--check-evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_EVIDENCE_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let first = repeated_session_output(&dir, "oa.json");
+    let place = repeated_session_hook_place(&first, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&first, place, "denial"),
+        JsonValue::Int(0)
+    );
+    let second = repeated_session_output(&dir, "ob.json");
+    let place = repeated_session_hook_place(&second, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&second, place, "denial"),
+        JsonValue::Int(1)
+    );
+}
+
+#[test]
+fn test_an_errored_tool_result_standing_in_a_subjectless_file_is_taken_up_once_for_the_call_it_names_at_one_standing_and_at_nine_standings_and_with_two_copies_in_one_handing_and_credits_two_denials_over_two_calls(
+) {
+    // The one copy at one standing cell. A
+    // beside file holding a denied hook
+    // record for its first call and
+    // leaving its second call unmatched
+    // stands handed once beside a
+    // subjectless file handed once, the
+    // subjectless file standing in two
+    // forms written inside the cell, the
+    // first carrying no record for the
+    // second call and the second carrying
+    // that call its errored outcome with a
+    // denial in its content, and the
+    // output documents of the two calls
+    // read their Read verdict denial none
+    // against one.
+    let (_guard, dir) = repeated_session_cell("x6-one-copy-at-one-standing");
+    std::fs::write(
+        dir.join("beside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n",
+    )
+    .expect("the beside session writes");
+    std::fs::write(
+        dir.join("errfile.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = repeated_session_output(&dir, "oa.json");
+    let place = repeated_session_hook_place(&first, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&first, place, "denial"),
+        JsonValue::Int(0)
+    );
+    let second = repeated_session_output(&dir, "ob.json");
+    let place = repeated_session_hook_place(&second, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&second, place, "denial"),
+        JsonValue::Int(1)
+    );
+    // The one copy at nine standings cell.
+    // The same two forms stand handed at
+    // nine standings, and the output
+    // documents read their denial none
+    // against one, the uptake crediting
+    // the call once however many standings
+    // carry the copy.
+    let (_guard, dir) = repeated_session_cell("x6-one-copy-at-nine-standings");
+    std::fs::write(
+        dir.join("beside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n",
+    )
+    .expect("the beside session writes");
+    std::fs::write(
+        dir.join("errfile.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--session",
+            "errfile.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = repeated_session_output(&dir, "oa.json");
+    let place = repeated_session_hook_place(&first, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&first, place, "denial"),
+        JsonValue::Int(0)
+    );
+    let second = repeated_session_output(&dir, "ob.json");
+    let place = repeated_session_hook_place(&second, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&second, place, "denial"),
+        JsonValue::Int(1)
+    );
+    // The two copies in one handing cell.
+    // The errored form of the subjectless
+    // file carries two copies of the
+    // errored result inside its one
+    // handing, written inside the cell,
+    // and the output documents read their
+    // denial none against one, the second
+    // copy standing spent on no further
+    // call.
+    let (_guard, dir) = repeated_session_cell("x6-two-copies-in-one-handing");
+    std::fs::write(
+        dir.join("beside.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n",
+    )
+    .expect("the beside session writes");
+    std::fs::write(
+        dir.join("errfile.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the errored session writes");
+    std::fs::write(
+        dir.join("errfile2.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n",
+    )
+    .expect("the doubled errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside.jsonl",
+            "--session",
+            "errfile2.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = repeated_session_output(&dir, "oa.json");
+    let place = repeated_session_hook_place(&first, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&first, place, "denial"),
+        JsonValue::Int(0)
+    );
+    let second = repeated_session_output(&dir, "ob.json");
+    let place = repeated_session_hook_place(&second, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&second, place, "denial"),
+        JsonValue::Int(1)
+    );
+    // The two calls cell. The beside file
+    // holds a third call unmatched beside
+    // its second, written inside the cell,
+    // and the errored form of the
+    // subjectless file carries an errored
+    // outcome for each of the two calls,
+    // and the output documents read their
+    // denial none against two, one denial
+    // standing credited for each call.
+    let (_guard, dir) = repeated_session_cell("x6-two-calls");
+    std::fs::write(
+        dir.join("beside2.jsonl"),
+        "{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c1\", \"name\": \"Read\", \"input\": {\"file_path\": \"/a\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c1\", \"content\": \"ok\"}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n{\"type\": \"system\", \"subtype\": \"hook_success\", \"hookName\": \"PreToolUse:Read\", \"toolUseID\": \"c1\", \"hookEvent\": \"PreToolUse\", \"content\": \"{\\\"command\\\": \\\"read-cmd\\\"}\", \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:03Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c2\", \"name\": \"Read\", \"input\": {\"file_path\": \"/b\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:04Z\"}\n{\"type\": \"assistant\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"c3\", \"name\": \"Read\", \"input\": {\"file_path\": \"/c\"}}]}, \"sessionId\": \"s2\", \"timestamp\": \"2026-01-01T00:00:05Z\"}\n",
+    )
+    .expect("the two call beside session writes");
+    std::fs::write(
+        dir.join("errfile3.jsonl"),
+        "{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c2\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:01Z\"}\n{\"type\": \"user\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"c3\", \"content\": \"denied\", \"is_error\": true}]}, \"sessionId\": \"s3\", \"timestamp\": \"2026-01-01T00:00:02Z\"}\n",
+    )
+    .expect("the two call errored session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside2.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+            "--evidence",
+            "eva.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "beside2.jsonl",
+            "--session",
+            "errfile3.jsonl",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+            "--evidence",
+            "evb.json",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = repeated_session_output(&dir, "oa.json");
+    let place = repeated_session_hook_place(&first, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&first, place, "denial"),
+        JsonValue::Int(0)
+    );
+    let second = repeated_session_output(&dir, "ob.json");
+    let place = repeated_session_hook_place(&second, "PreToolUse");
+    assert_eq!(
+        repeated_session_effect_count(&second, place, "denial"),
+        JsonValue::Int(2)
+    );
+}
+
+#[test]
+fn test_a_file_standing_ahead_of_a_record_less_files_standings_whose_reading_renders_its_session_source_on_a_per_reading_line_parts_the_markdown_reports_at_the_wider_counts_whether_it_supplies_a_subject_or_no_subject_and_where_it_stands_behind_the_reports_stand_byte_identical(
+) {
+    // The subjectless carrier ahead at
+    // nine against ten cell. A subjectless
+    // file carrying an unconfigured run
+    // stands ahead of a record-less file
+    // handed at nine standings under ten
+    // session labels whose first carries
+    // two label words joined inside it
+    // against ten standings under the
+    // split labels, and the markdown
+    // reports of the two calls part on the
+    // unconfigured run line and each
+    // report refuses at the other call.
+    let (_guard, dir) = repeated_session_cell("x7-subjectless-carrier-ahead");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let joined = std::fs::read(dir.join("ra.md")).expect("the joined report stands");
+    let parted = std::fs::read(dir.join("rb.md")).expect("the split report stands");
+    assert_ne!(joined, parted);
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The subjectless carrier behind at
+    // nine against ten cell. The same
+    // carrier stands behind the record-
+    // less file its standings at the same
+    // counts, and the markdown reports of
+    // the two calls stand byte identical
+    // and each report validates at the
+    // other call in silence.
+    let (_guard, dir) = repeated_session_cell("x7-subjectless-carrier-behind");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let joined = std::fs::read(dir.join("ra.md")).expect("the joined report stands");
+    let parted = std::fs::read(dir.join("rb.md")).expect("the split report stands");
+    assert_eq!(joined, parted);
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--session-label",
+            "l11",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The subject near miss carrier ahead
+    // cell. A file supplying a subject
+    // under a near miss configuration,
+    // written inside the cell beside its
+    // configuration, stands ahead of the
+    // record-less file at six standings
+    // against seven, and the markdown
+    // reports of the two calls part on the
+    // near miss line and each report
+    // refuses at the other call.
+    let (_guard, dir) = repeated_session_cell("x7-subject-near-miss-carrier-ahead");
+    std::fs::write(
+        dir.join("nmix-settings.json"),
+        "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Reed\",\"hooks\":[{\"type\":\"command\",\"command\":\"lint.sh\"}]}],\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"tally.sh\"}]}]}}",
+    )
+    .expect("the near miss mixed configuration writes");
+    std::fs::write(
+        dir.join("besidenm.jsonl"),
+        "{\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"timestamp\":\"2026-01-01T09:02:05Z\",\"sessionId\":\"s1\",\"hookInfos\":[{\"command\":\"tally.sh\"}],\"preventedContinuation\":false,\"hasOutput\":false}\n{\"type\":\"assistant\",\"timestamp\":\"2026-01-01T09:02:06Z\",\"sessionId\":\"s1\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Read\",\"id\":\"c1\",\"input\":{\"file_path\":\"x\"}}]}}\n",
+    )
+    .expect("the near miss beside session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "nmix-settings.json",
+            "--session",
+            "besidenm.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "nmix-settings.json",
+            "--session",
+            "besidenm.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let joined = std::fs::read(dir.join("ra.md")).expect("the joined report stands");
+    let parted = std::fs::read(dir.join("rb.md")).expect("the split report stands");
+    assert_ne!(joined, parted);
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "nmix-settings.json",
+            "--session",
+            "besidenm.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "nmix-settings.json",
+            "--session",
+            "besidenm.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The subject near miss carrier behind
+    // cell. The same subject file stands
+    // behind the record-less file its
+    // standings at the same counts, and
+    // the markdown reports of the two
+    // calls stand byte identical and each
+    // report validates at the other call
+    // in silence.
+    let (_guard, dir) = repeated_session_cell("x7-subject-near-miss-carrier-behind");
+    std::fs::write(
+        dir.join("nmix-settings.json"),
+        "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Reed\",\"hooks\":[{\"type\":\"command\",\"command\":\"lint.sh\"}]}],\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"tally.sh\"}]}]}}",
+    )
+    .expect("the near miss mixed configuration writes");
+    std::fs::write(
+        dir.join("besidenm.jsonl"),
+        "{\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"timestamp\":\"2026-01-01T09:02:05Z\",\"sessionId\":\"s1\",\"hookInfos\":[{\"command\":\"tally.sh\"}],\"preventedContinuation\":false,\"hasOutput\":false}\n{\"type\":\"assistant\",\"timestamp\":\"2026-01-01T09:02:06Z\",\"sessionId\":\"s1\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Read\",\"id\":\"c1\",\"input\":{\"file_path\":\"x\"}}]}}\n",
+    )
+    .expect("the near miss beside session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "nmix-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "besidenm.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "nmix-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "besidenm.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let joined = std::fs::read(dir.join("ra.md")).expect("the joined report stands");
+    let parted = std::fs::read(dir.join("rb.md")).expect("the split report stands");
+    assert_eq!(joined, parted);
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "nmix-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "besidenm.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "nmix-settings.json",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "besidenm.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    // The subject unconfigured carrier
+    // ahead cell. A file carrying a stop
+    // subject and an unconfigured run in
+    // one document, written inside the
+    // cell from the standing denial and
+    // rogue sessions, stands ahead of the
+    // record-less file at six standings
+    // against seven, and the markdown
+    // reports of the two calls part on the
+    // unconfigured run line and each
+    // report refuses at the other call.
+    let (_guard, dir) = repeated_session_cell("x7-subject-unconfigured-carrier-ahead");
+    std::fs::write(
+        dir.join("combo.jsonl"),
+        format!("{REPEATED_SESSION_DENIAL_SESSION}{REPEATED_SESSION_ROGUE_SESSION}"),
+    )
+    .expect("the combined session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "combo.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "combo.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let joined = std::fs::read(dir.join("ra.md")).expect("the joined report stands");
+    let parted = std::fs::read(dir.join("rb.md")).expect("the split report stands");
+    assert_ne!(joined, parted);
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "combo.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "combo.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The two readings in one file ahead
+    // cell. One file carrying two
+    // unconfigured runs, written inside
+    // the cell from the standing rogue
+    // sessions, stands ahead of the
+    // record-less file at eight standings
+    // against nine, and the markdown
+    // reports of the two calls part on
+    // both unconfigured run lines and each
+    // report refuses at the other call.
+    let (_guard, dir) = repeated_session_cell("x7-two-readings-in-one-file-ahead");
+    std::fs::write(
+        dir.join("rogueboth.jsonl"),
+        format!("{REPEATED_SESSION_ROGUE_SESSION}{REPEATED_SESSION_ROGUE_SECOND_SESSION}"),
+    )
+    .expect("the two rogue session writes");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogueboth.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogueboth.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let joined = std::fs::read(dir.join("ra.md")).expect("the joined report stands");
+    let parted = std::fs::read(dir.join("rb.md")).expect("the split report stands");
+    assert_ne!(joined, parted);
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogueboth.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogueboth.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session",
+            "empty.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--session-label",
+            "l10",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+}
+
+#[test]
+fn test_a_regrouping_of_the_label_words_of_a_session_files_standings_parts_the_markdown_reports_at_equal_standings_where_a_reading_renders_its_session_source_on_a_per_reading_line_and_leaves_them_byte_identical_where_no_reading_renders_its_source(
+) {
+    // The regrouping over the rogue file
+    // cell. A session file carrying an
+    // unconfigured run stands handed at
+    // eight standings under two spellings
+    // of the same label words, the first
+    // spelling joining the first two words
+    // inside its first label and the
+    // second spelling joining the last two
+    // words inside its last label, and the
+    // markdown reports of the two calls
+    // part on the unconfigured run line
+    // and each report refuses at the other
+    // call.
+    let (_guard, dir) = repeated_session_cell("x8-regrouping-over-the-rogue-file");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8, l9",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = std::fs::read(dir.join("ra.md")).expect("the first spelling report stands");
+    let second = std::fs::read(dir.join("rb.md")).expect("the second spelling report stands");
+    assert_ne!(first, second);
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8, l9",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    let refused = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "settings.json",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session",
+            "rogue.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(refused.code, Some(2));
+    assert!(refused.stdout.is_empty());
+    assert_eq!(
+        refused.stderr,
+        format!("hookdoctor error: {REPEATED_SESSION_MARKDOWN_DISAGREEMENT_WORDING}\n")
+            .into_bytes()
+    );
+    // The regrouping over the stop file
+    // cell. A session file no reading of
+    // which renders its session source on
+    // a per-reading line stands handed at
+    // eight standings under the same two
+    // spellings, and the markdown reports
+    // of the two calls stand byte
+    // identical and each report validates
+    // at the other call in silence.
+    let (_guard, dir) = repeated_session_cell("x8-regrouping-over-the-stop-file");
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--output",
+            "oa.json",
+            "--report",
+            "ra.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let staged = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8, l9",
+            "--output",
+            "ob.json",
+            "--report",
+            "rb.md",
+        ],
+    );
+    assert_eq!(staged.code, Some(0));
+    let first = std::fs::read(dir.join("ra.md")).expect("the first spelling report stands");
+    let second = std::fs::read(dir.join("rb.md")).expect("the second spelling report stands");
+    assert_eq!(first, second);
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session-label",
+            "l1",
+            "--session-label",
+            "l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8, l9",
+            "--check-markdown",
+            "ra.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
+    let checked = repeated_session_run(
+        &dir,
+        &[
+            "--config",
+            "stopfx-settings.json",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session",
+            "stopfx.jsonl",
+            "--session-label",
+            "l1, l2",
+            "--session-label",
+            "l3",
+            "--session-label",
+            "l4",
+            "--session-label",
+            "l5",
+            "--session-label",
+            "l6",
+            "--session-label",
+            "l7",
+            "--session-label",
+            "l8",
+            "--session-label",
+            "l9",
+            "--check-markdown",
+            "rb.md",
+        ],
+    );
+    assert_eq!(checked.code, Some(0));
+    assert!(checked.stdout.is_empty());
+    assert!(checked.stderr.is_empty());
 }
